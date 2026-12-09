@@ -11,7 +11,8 @@ Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to l
 
 Stack: WPF on .NET 8 (`net8.0-windows`) with ShrinkRay's custom theme, copied into
 `src/Teletext.Theme` at ShrinkRay commit `4b5cf40` and renamed. External tools: ffprobe reads
-the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3. v0.2 talks to OpenSubtitles, SubDL, Plex, Sonarr and Radarr, each read-only except the provider downloads and Plex's refresh.
+the streams in each video, ffmpeg reads an embedded ASS track for conversion, and alass (optional,
+not on winget) checks a download's timing against the audio. Each only reads the video. v0.2 talks to OpenSubtitles, SubDL, Plex, Sonarr and Radarr, each read-only except the provider downloads and Plex's refresh.
 
 The wiki's Spec note holds the design: the coverage verdicts, providers, scoring, anime rules
 and milestones. Read it before you add a feature.

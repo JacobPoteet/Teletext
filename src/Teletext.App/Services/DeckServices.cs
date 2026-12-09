@@ -10,6 +10,7 @@ using Teletext.Core.Media;
 using Teletext.Core.Processes;
 using Teletext.Core.Providers;
 using Teletext.Core.Settings;
+using Teletext.Core.Timing;
 using Teletext.Core.Writing;
 
 namespace Teletext.App.Services;
@@ -37,6 +38,9 @@ public sealed class AppPaths(string dataFolder)
 
     public string Queue => Path.Combine(DataFolder, "fetch-queue.json");
 
+    /// <summary>Videos marked as wanting no subtitles.</summary>
+    public string Skips => Path.Combine(DataFolder, "skips.json");
+
     /// <summary>What each scan did and why anything went wrong.</summary>
     public string Log => Path.Combine(DataFolder, "teletext.log");
 }
@@ -46,10 +50,18 @@ public interface IDeckServices
 {
     TeletextSettings LoadSettings();
 
+    SkipList LoadSkips();
+
     void SaveSettings(TeletextSettings settings);
 
     /// <summary>The full path of ffprobe, or null when it is nowhere to be found.</summary>
     string? FindFfprobe(TeletextSettings settings);
+
+    /// <summary>ffmpeg from settings, PATH or winget, else the one beside ffprobe. Null when none.</summary>
+    string? FindFfmpeg(TeletextSettings settings);
+
+    /// <summary>alass from settings, PATH or winget's links folder. Null when not installed.</summary>
+    string? FindAlass(TeletextSettings settings);
 
     Task<LibraryReport> ScanAsync(TeletextSettings settings, IProgress<ScanProgress>? progress, CancellationToken cancellationToken);
 
@@ -89,7 +101,24 @@ public sealed class DeckServices : IDeckServices
 
     public TeletextSettings LoadSettings() => _store.Load();
 
+    public SkipList LoadSkips() => new(_paths.Skips);
+
     public void SaveSettings(TeletextSettings settings) => _store.Save(settings);
+
+    public string? FindAlass(TeletextSettings settings) =>
+        ToolLocator.ResolveOnThisMachine(settings.AlassPath) ?? ToolLocator.ResolveOnThisMachine(settings.AlassPath + ".exe");
+
+    public string? FindFfmpeg(TeletextSettings settings)
+    {
+        var found = ToolLocator.ResolveOnThisMachine(settings.FfmpegPath) ?? ToolLocator.ResolveOnThisMachine(settings.FfmpegPath + ".exe");
+        if (found is not null || FindFfprobe(settings) is not { } ffprobe)
+        {
+            return found;
+        }
+
+        var beside = Path.Combine(Path.GetDirectoryName(ffprobe) ?? "", "ffmpeg.exe");
+        return File.Exists(beside) ? beside : null;
+    }
 
     public string? FindFfprobe(TeletextSettings settings) => ToolLocator.ResolveOnThisMachine(settings.FfprobePath)
         ?? ToolLocator.ResolveOnThisMachine(settings.FfprobePath + ".exe");
@@ -173,6 +202,12 @@ public sealed class DeckServices : IDeckServices
     {
         var s = settings.Services;
         var providers = new List<ISubtitleProvider>();
+        var ffmpeg = FindFfmpeg(settings);
+        if (ffmpeg is not null)
+        {
+            providers.Add(new EmbeddedAssSource(_runner, ffmpeg));
+        }
+
         if (s.HasOpenSubtitles)
         {
             providers.Add(new OpenSubtitlesProvider(_http, new OpenSubtitlesAccount(s.OpenSubtitlesApiKey, s.OpenSubtitlesUsername, s.OpenSubtitlesPassword), UserAgent));
@@ -194,7 +229,10 @@ public sealed class DeckServices : IDeckServices
             ledger,
             s.HasPlex ? new PlexCatalog(_http, s.PlexUrl, s.PlexToken) : null,
             MovieHash.TryCompute,
-            _log.Write);
+            _log.Write,
+            aligner: ffmpeg is not null && FindAlass(settings) is { } alass
+                ? new AlassAligner(_runner, files, alass, ffmpeg, Path.GetTempPath())
+                : null);
     }
 
     private LibraryScanner Scanner(TeletextSettings settings)

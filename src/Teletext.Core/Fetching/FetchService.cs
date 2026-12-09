@@ -72,7 +72,8 @@ public sealed class FetchService(
     IPlexRefresher? plex,
     Func<string, string?> movieHash,
     Action<string> log,
-    Func<DateTime>? utcNow = null) : IFetchService
+    Func<DateTime>? utcNow = null,
+    Timing.ITimingAligner? aligner = null) : IFetchService
 {
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
 
@@ -145,7 +146,7 @@ public sealed class FetchService(
             queue.Add(new QueuedFetch(video.Path, titleKey, candidate, _now()));
             return new FetchResult(FetchOutcome.Queued, $"No downloads left. Queued until {budget.ResetsAt(_now()).ToLocalTime():HH:mm}");
         }
-        catch (Exception ex) when (ex is HttpRequestException or ProviderAuthException or InvalidDataException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or ProviderAuthException or InvalidDataException or TaskCanceledException or Processes.ExternalToolException)
         {
             cancellationToken.ThrowIfCancellationRequested();
             log($"{provider.Name} download failed for {Path.GetFileName(video.Path)}: {ex.Message}");
@@ -166,6 +167,15 @@ public sealed class FetchService(
             return new FetchResult(FetchOutcome.Rejected, SubtitleFit.Word(fit));
         }
 
+        var timing = "";
+        if (aligner is not null && NeedsTimingCheck(candidate))
+        {
+            var aligned = await aligner.AlignAsync(video, bytes, cancellationToken).ConfigureAwait(false);
+            log($"Timing check on {candidate.ReleaseName}: {aligned.Verdict.Word}");
+            bytes = aligned.Bytes;
+            timing = aligned.Verdict.Word;
+        }
+
         var written = writer.Write(video.Path, bytes, Role(candidate), $"{candidate.Provider}:{candidate.Key}");
         if (written.Outcome != WriteOutcome.Written)
         {
@@ -174,8 +184,12 @@ public sealed class FetchService(
 
         log($"Wrote {written.Target} from {candidate.Provider} ({candidate.ReleaseName})");
         await RefreshAsync(video.PlexRatingKey, cancellationToken).ConfigureAwait(false);
-        return new FetchResult(FetchOutcome.Written, "Written", written.Entry);
+        return new FetchResult(FetchOutcome.Written, timing.Length > 0 ? "Written. " + timing : "Written", written.Entry);
     }
+
+    // A hash match was timed on this very file, and the video's own track came out of it.
+    private static bool NeedsTimingCheck(SubtitleCandidate candidate) =>
+        !candidate.HashMatch && candidate.Provider != EmbeddedAssSource.ProviderName;
 
     /// <summary>Renames a stray SRT to the Plex name once it reads as English and fits the video.</summary>
     public async Task<FetchResult> AdoptAsync(VideoIdentity video, string strayPath, CancellationToken cancellationToken)

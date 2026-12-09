@@ -83,7 +83,9 @@ public sealed class FetchServiceTests : IDisposable
         }
     }
 
-    private FetchService Service(int limit = 20)
+    private readonly FakeAligner _aligner = new();
+
+    private FetchService Service(int limit = 20, bool align = false)
     {
         var ledger = new Ledger(Path.Combine(_folder, "ledger.json"), _files, () => Now);
         return new FetchService(
@@ -96,7 +98,46 @@ public sealed class FetchServiceTests : IDisposable
             _plex,
             _ => "hash",
             _log.Add,
-            () => Now);
+            () => Now,
+            align ? _aligner : null);
+    }
+
+    [Fact]
+    public async Task The_timing_check_runs_on_a_download_and_its_shift_is_written()
+    {
+        _limited.Bytes = English();
+        _aligner.Answer = Encoding.UTF8.GetBytes("1\r\n00:00:03,000 --> 00:00:04,000\r\nShifted.\r\n\r\n");
+
+        var result = await Service(align: true).FetchAsync(ProviderTests.Episode(), "The Bear", C("OpenSubtitles"), CancellationToken.None);
+
+        Assert.Equal("Written. TIMING SHIFTED +2.0 S", result.Message);
+        Assert.Contains("Shifted.", Encoding.UTF8.GetString(_files.Files[Target]));
+        Assert.Equal(1, _aligner.Calls);
+    }
+
+    [Fact]
+    public async Task A_hash_match_skips_the_timing_check()
+    {
+        _limited.Bytes = English();
+
+        var result = await Service(align: true).FetchAsync(ProviderTests.Episode(), "The Bear", C("OpenSubtitles") with { HashMatch = true }, CancellationToken.None);
+
+        Assert.Equal(FetchOutcome.Written, result.Outcome);
+        Assert.Equal(0, _aligner.Calls);
+    }
+
+    private sealed class FakeAligner : Teletext.Core.Timing.ITimingAligner
+    {
+        public byte[]? Answer { get; set; }
+
+        public int Calls { get; private set; }
+
+        public Task<Teletext.Core.Timing.AlignResult> AlignAsync(VideoIdentity video, byte[] srt, CancellationToken cancellationToken)
+        {
+            Calls++;
+            var verdict = new Teletext.Core.Timing.AlignVerdict(Teletext.Core.Timing.AlignOutcome.Shifted, TimeSpan.FromSeconds(2), TimeSpan.Zero);
+            return Task.FromResult(new Teletext.Core.Timing.AlignResult(Answer ?? srt, verdict));
+        }
     }
 
     private static SubtitleCandidate C(string provider, string key = "1", bool hi = false) => new(provider, key, "The.Bear.S01E01.WEB-NTb", hi, null, 0, 0, false, false, false, "", 1, 1);

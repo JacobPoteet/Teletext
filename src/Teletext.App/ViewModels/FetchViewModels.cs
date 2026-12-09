@@ -18,8 +18,13 @@ public sealed class CandidateRowViewModel(ScoredCandidate scored)
 
     public string ScoreText => Scored.Score.ToString(CultureInfo.InvariantCulture).PadLeft(3);
 
-    /// <summary>Two letters for the provider: OS for OpenSubtitles, DL for SubDL.</summary>
-    public string ProviderMark => Candidate.Provider == OpenSubtitlesProvider.ProviderName ? "OS" : "DL";
+    /// <summary>Two letters for the source: OS for OpenSubtitles, DL for SubDL, IN for the video's own track.</summary>
+    public string ProviderMark => Candidate.Provider switch
+    {
+        OpenSubtitlesProvider.ProviderName => "OS",
+        EmbeddedAssSource.ProviderName => "IN",
+        _ => "DL",
+    };
 
     public string Release => Candidate.ReleaseName.Length > 0 ? Candidate.ReleaseName : "(NO RELEASE NAME)";
 
@@ -90,7 +95,7 @@ public sealed class SearchPageViewModel : ObservableObject
             var tmdb = Identity.IsEpisode ? ids.ShowTmdbId : ids.TmdbId;
             return imdb is not null ? "IMDB " + imdb.ToUpperInvariant()
                 : tmdb is { } t ? "TMDB " + t.ToString(CultureInfo.InvariantCulture)
-                : "NO ID. SEARCHING BY NAME";
+                : "NO ID · BY NAME";
         }
     }
 

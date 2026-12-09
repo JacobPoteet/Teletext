@@ -2,7 +2,7 @@
 
 A Windows desktop app that finds the shows and films in your Plex library with no English subtitles, then fetches an SRT that matches each rip and saves it beside the video, where Plex picks it up.
 
-Status: v0.2 in progress. The deck scans your libraries, lists every video without English subtitles, and fetches or renames a subtitle for the one you pick.
+Status: v0.3 in progress. The deck scans your libraries, lists every video without English subtitles, and fetches or renames a subtitle for the one you pick.
 
 ## What it does
 
@@ -10,7 +10,10 @@ Status: v0.2 in progress. The deck scans your libraries, lists every video witho
 - Lists only what has a gap: no English track, image-only tracks (PGS, VobSub), signs-only anime tracks, or English only as ASS. An ASS track stays; Teletext adds an SRT beside it.
 - Spots a stray English SRT near a video under a name Plex ignores, such as `Subs\English.srt`, and renames it to the Plex name. That costs no download.
 - Searches OpenSubtitles.com and SubDL, and scores each candidate against your file: hash, release group, WEB or Blu-ray source, frame rate and running time. Sonarr and Radarr supply the original release name when the file name lost it.
+- Converts an English ASS track already inside the video to SRT when that is the gap, with no download. Signs, songs and karaoke lines drop out.
+- Checks a download's timing against the video's audio with [alass](https://github.com/kaegi/alass), when installed, and keeps the shift only when it looks sane.
 - Saves `<video name>.en.srt` beside the video and asks Plex to refresh that item.
+- **Batch** fills every gap on a title's page: strays first, then any pick that scores 80 or more. Lower scores wait for you.
 - Counts the 20 downloads a free OpenSubtitles account gets each day. A pick past the limit waits in a queue, and Teletext works through it the next time you open the app.
 
 Teletext never changes, moves or deletes a video and never overwrites a subtitle. Undo (Ctrl+Z) deletes what it wrote, or renames a stray back, as long as nobody edited the file since.
@@ -39,7 +42,7 @@ dotnet build Teletext.sln -c Release
 dotnet run --project src/Teletext.App
 ```
 
-Teletext reads each video's streams with ffprobe. Install it with `winget install Gyan.FFmpeg`.
+Teletext reads each video's streams with ffprobe and converts ASS tracks with ffmpeg. Install both with `winget install Gyan.FFmpeg`. For the timing check, put `alass-cli.exe` from the [alass releases](https://github.com/kaegi/alass/releases) on your PATH.
 
 ## License
 

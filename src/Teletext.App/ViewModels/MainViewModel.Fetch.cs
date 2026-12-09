@@ -40,6 +40,15 @@ public sealed partial class MainViewModel
 
     public RelayCommand BackCommand { get; private set; } = null!;
 
+    /// <summary>Fills the page's gaps without asking, as far as <see cref="SeasonBatch"/> safely can.</summary>
+    public RelayCommand BatchCommand { get; private set; } = null!;
+
+    /// <summary>Marks the video on the search page as wanting no subtitles.</summary>
+    public RelayCommand SkipCommand { get; private set; } = null!;
+
+    /// <summary>Brings back every skipped video of the title on the page.</summary>
+    public RelayCommand UnskipCommand { get; private set; } = null!;
+
     // ---------- Search page ----------
 
     /// <summary>The gap picked on the page. Picking one opens its search page and searches at once, since searches are free.</summary>
@@ -236,10 +245,12 @@ public sealed partial class MainViewModel
         page.Status = "SEARCHING...";
         page.Candidates.Clear();
         SelectedCandidate = null;
+        var online = _settings.Services.HasOpenSubtitles || _settings.Services.HasSubDl;
+        const string noProvider = "NO PROVIDER. ADD ONE IN SETUP";
         if (!_fetcher.HasProviders)
         {
             page.IsSearching = false;
-            page.Status = page.HasStray ? "NO PROVIDER SET UP. RENAME THE STRAY, OR ADD ONE IN SETUP." : "NO PROVIDER SET UP. ADD OPENSUBTITLES OR SUBDL IN SETUP.";
+            page.Status = noProvider;
             return;
         }
 
@@ -259,7 +270,7 @@ public sealed partial class MainViewModel
 
             SelectedCandidate = page.Candidates.FirstOrDefault();
             page.Status = result.Candidates.Count == 0
-                ? "NOTHING FOUND. " + ProviderSummary(result.Providers)
+                ? online ? "NOTHING FOUND. " + ProviderSummary(result.Providers) : noProvider
                 : ProviderSummary(result.Providers);
             Raise(nameof(ServiceLamps));
         }
@@ -297,7 +308,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        await RunAsync(page, "CHECKING THE STRAY...", () => _fetcher.AdoptAsync(page.Identity, page.Gap.Video.StrayFiles[0], _cancel.Token));
+        await RunAsync(page, "CHECKING...", () => _fetcher.AdoptAsync(page.Identity, page.Gap.Video.StrayFiles[0], _cancel.Token));
     }
 
     public async Task UndoAsync()
@@ -315,9 +326,9 @@ public sealed partial class MainViewModel
             ScanLine = result switch
             {
                 UndoResult.Done => "UNDONE: " + Path.GetFileName(entry.Path).ToUpperInvariant(),
-                UndoResult.Changed => "NOT UNDONE: THE FILE CHANGED SINCE TELETEXT WROTE IT",
-                UndoResult.Blocked => "NOT UNDONE: SOMETHING SITS AT THE OLD NAME",
-                UndoResult.Missing => "NOTHING TO UNDO: THE FILE IS GONE",
+                UndoResult.Changed => "NOT UNDONE: FILE EDITED SINCE",
+                UndoResult.Blocked => "NOT UNDONE: OLD NAME TAKEN",
+                UndoResult.Missing => "NOT UNDONE: FILE GONE",
                 _ => "ALREADY UNDONE",
             };
             await RescanTitleOfAsync(entry.VideoPath);
@@ -343,6 +354,92 @@ public sealed partial class MainViewModel
         RenameStrayCommand = new RelayCommand(() => _ = RenameStrayAsync(), () => SearchPage is { HasStray: true } && !IsWorking);
         UndoCommand = new RelayCommand(() => _ = UndoAsync(), () => _fetcher?.LastEntry is not null && !IsWorking);
         BackCommand = new RelayCommand(CloseSearch, () => SearchPage is not null);
+        SkipCommand = new RelayCommand(Skip, () => SearchPage is not null && !IsWorking);
+        UnskipCommand = new RelayCommand(Unskip, () => Page is { Title.SkippedCount: > 0 } && !IsWorking);
+        BatchCommand = new RelayCommand(() => _ = BatchAsync(), () => Page is { Title.GapCount: > 0 } && _fetcher is not null && !IsWorking && !IsScanning);
+    }
+
+    private void Skip()
+    {
+        if (SearchPage is not { } page)
+        {
+            return;
+        }
+
+        _skips.Add(page.Gap.Video.Path);
+        CloseSearch();
+        ShowSkipsChanged(page.Title.Key, "SKIPPED: " + page.Heading);
+    }
+
+    private void Unskip()
+    {
+        if (Page is not { } page)
+        {
+            return;
+        }
+
+        var count = _skips.RemoveUnder(page.Title.Location);
+        ShowSkipsChanged(page.Title.Key, string.Create(CultureInfo.InvariantCulture, $"UNSKIPPED {count}"));
+    }
+
+    // Re-marks the report and redraws the page, keeping the same title in view.
+    private void ShowSkipsChanged(string titleKey, string line)
+    {
+        ShowReport(_report);
+        if (_report.Titles.FirstOrDefault(t => t.Key == titleKey) is { } title)
+        {
+            Page = new TitlePageViewModel(title);
+        }
+
+        ScanLine = line;
+        RefreshFetchCommands();
+    }
+
+    public async Task BatchAsync()
+    {
+        if (Page is not { } page || _fetcher is null || IsWorking)
+        {
+            return;
+        }
+
+        CloseSearch();
+        IsWorking = true;
+        var title = page.Title;
+        var videos = title.Gaps
+            .OrderBy(v => v.Season).ThenBy(v => v.Episode ?? int.MaxValue)
+            .Select(v => new BatchVideo(_index.Resolve(title, v), v.Code, v.StrayFiles))
+            .ToList();
+        var count = 0;
+        var progress = new InlineProgress<BatchItem>(item =>
+        {
+            count++;
+            ScanLine = string.Create(CultureInfo.InvariantCulture, $"BATCH {count}/{videos.Count}: {item.Code} {SeasonBatch.Word(item.Outcome)}");
+            _services.Log($"Batch {title.Name} {item.Code}: {item.Outcome} {item.Detail}");
+            RaiseCounters();
+        });
+        try
+        {
+            var items = await SeasonBatch.RunAsync(_fetcher, videos, title.Key, progress, _cancel.Token);
+            ScanLine = "BATCH: " + SeasonBatch.Summary(items);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
+        {
+            _services.Log("Batch failed: " + ex);
+            ScanLine = "BATCH FAILED: " + ex.Message.ToUpperInvariant();
+        }
+        finally
+        {
+            IsWorking = false;
+            RaiseCounters();
+        }
+
+        if (title.Videos.FirstOrDefault() is { } first)
+        {
+            await RescanTitleOfAsync(first.Path);
+        }
     }
 
     private void RefreshFetchCommands()
@@ -352,12 +449,16 @@ public sealed partial class MainViewModel
         RenameStrayCommand.Refresh();
         UndoCommand.Refresh();
         BackCommand.Refresh();
+        BatchCommand.Refresh();
+        SkipCommand.Refresh();
+        UnskipCommand.Refresh();
     }
 
     private void RaiseCounters()
     {
         Raise(nameof(DownloadsDigits), nameof(QueueDigits), nameof(UndoText), nameof(ServiceLamps));
         UndoCommand.Refresh();
+        BatchCommand.Refresh();
     }
 
     /// <summary>Builds the fetcher for the current settings and loads the catalogs in the background.</summary>
@@ -390,7 +491,7 @@ public sealed partial class MainViewModel
         SearchPage = new SearchPageViewModel(title, gap, _index.Resolve(title, gap.Video));
         if (_fetcher?.IsQueued(gap.Video.Path) == true)
         {
-            SearchPage.Status = "QUEUED FOR TOMORROW'S DOWNLOADS";
+            SearchPage.Status = "QUEUED";
         }
 
         await SearchAsync();
@@ -437,9 +538,10 @@ public sealed partial class MainViewModel
 
     private static string Describe(FetchResult result) => result.Outcome switch
     {
-        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED TO THE PLEX NAME" : "WRITTEN",
+        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED"
+            : result.Message.Length > 0 ? result.Message.ToUpperInvariant() : "WRITTEN",
         FetchOutcome.Queued => result.Message.ToUpperInvariant(),
-        FetchOutcome.TargetExists => "A SUBTITLE ALREADY SITS THERE. NOTHING WRITTEN",
+        FetchOutcome.TargetExists => "SUBTITLE ALREADY THERE",
         FetchOutcome.Rejected => "REJECTED: " + result.Message,
         _ => "FAILED: " + result.Message.ToUpperInvariant(),
     };
@@ -460,7 +562,7 @@ public sealed partial class MainViewModel
             ShowReport(_report.With(fresh));
             if (Page?.Title.Key == fresh.Key)
             {
-                Page = new TitlePageViewModel(fresh);
+                Page = new TitlePageViewModel(fresh.WithSkips(_skips));
             }
         }
         catch (OperationCanceledException)
@@ -604,9 +706,14 @@ public sealed partial class MainViewModel
     }
 
     private static string ProviderSummary(IReadOnlyList<ProviderStatus> providers) =>
-        string.Join(" · ", providers.Select(p => p.Ok
+        string.Join(" · ", providers.Where(p => p.Name != EmbeddedAssSource.ProviderName || p.Found > 0).Select(p => p.Ok
             ? string.Create(CultureInfo.InvariantCulture, $"{Short(p.Name)} {p.Found}")
             : Short(p.Name) + " FAILED"));
 
-    private static string Short(string provider) => provider == OpenSubtitlesProvider.ProviderName ? "OPENSUBS" : provider.ToUpperInvariant();
+    private static string Short(string provider) => provider switch
+    {
+        OpenSubtitlesProvider.ProviderName => "OPENSUBS",
+        EmbeddedAssSource.ProviderName => "IN FILE",
+        _ => provider.ToUpperInvariant(),
+    };
 }

@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Teletext.Core.Library;
+using Teletext.Core.Subtitles;
 
 namespace Teletext.Core.Identity;
 
 /// <summary>Everything Teletext knows about a video when it searches for subtitles.</summary>
 /// <param name="Title">The show's or film's title, without the year.</param>
 /// <param name="SceneName">The original release name from Sonarr or Radarr, or null.</param>
+/// <param name="Tracks">The subtitle tracks the scan found, sidecars first, then embedded in stream order.</param>
 public sealed record VideoIdentity(
     string Path,
     LibraryKind Kind,
@@ -19,8 +21,12 @@ public sealed record VideoIdentity(
     MediaIds Ids,
     double? DurationSeconds,
     double? FrameRate,
-    string? PlexRatingKey)
+    string? PlexRatingKey,
+    IReadOnlyList<SubtitleTrack>? Tracks = null)
 {
+    /// <summary>The embedded subtitle tracks, in the order ffmpeg numbers them for <c>-map 0:s:N</c>.</summary>
+    public IReadOnlyList<SubtitleTrack> EmbeddedTracks => (Tracks ?? []).Where(t => t.Source == TrackSource.Embedded).ToList();
+
     public bool IsEpisode => Kind == LibraryKind.Tv;
 
     /// <summary>Short text for the deck: <c>WEB · AMZN · NTb · 1080p</c>.</summary>
@@ -116,7 +122,8 @@ public sealed partial class IdentityIndex
             known?.Ids ?? MediaIds.None,
             video.DurationSeconds,
             video.FrameRate,
-            known?.PlexRatingKey);
+            known?.PlexRatingKey,
+            video.Tracks);
     }
 
     private static KnownFile Merge(KnownFile a, KnownFile b) => new(
