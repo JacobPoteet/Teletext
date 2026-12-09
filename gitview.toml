@@ -1,0 +1,11 @@
+# Tasks GitView shows for this repository (only `name` and `command` are read).
+# GitView guesses bare `dotnet build`, `dotnet test` and a run task for the gallery. These
+# add `-c Release`, the configuration CI uses.
+
+[[task]]
+name = "build"
+command = "dotnet build Teletext.sln -c Release"
+
+[[task]]
+name = "test"
+command = "dotnet test Teletext.sln -c Release"

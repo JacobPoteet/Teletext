@@ -1,0 +1,83 @@
+# Teletext
+
+Teletext is a Windows desktop app that finds the videos in a Plex library with no English
+subtitles and fetches a matching SRT for each. It runs on demand, beside ShrinkRay, and shares
+its cassette-futurism theme.
+
+Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to land a PR,
+`/release` to cut one, bugs fixed when found. Deviations are listed at the end.
+
+## What this is
+
+Stack: WPF on .NET 8 (`net8.0-windows`) with ShrinkRay's custom theme, copied into
+`src/Teletext.Theme` at ShrinkRay commit `4b5cf40` and renamed. External tools: ffprobe reads
+the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3.
+
+The wiki's Spec note holds the design: the coverage verdicts, providers, scoring, anime rules
+and milestones. Read it before you add a feature.
+
+| Project | Holds |
+|---|---|
+| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, providers, scoring, SRT handling, ledger. Not created yet |
+| `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
+| `Teletext.Gallery` | One window with every control |
+| `Teletext.App` | The deck. Not created yet |
+
+## Commands
+
+Run dotnet from PowerShell. `global.json` pins the .NET 9 SDK and the tests run on the .NET 8
+runtime, so install both.
+
+```powershell
+dotnet build Teletext.sln -c Release
+dotnet test Teletext.sln -c Release
+dotnet run --project src/Teletext.Gallery
+```
+
+The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `--still`.
+`Directory.Build.props` turns warnings into errors and holds `<Version>`, the only version file.
+
+## Rules that hold across changes
+
+| Rule | Why |
+|---|---|
+| Never modify, move or delete a video file | Teletext only adds subtitles. ShrinkRay owns the videos |
+| Never overwrite an existing subtitle file | It may be a copy Jacob fixed by hand |
+| Write a subtitle as `<name>.teletext.tmp` in the video's folder, then rename it | Plex treats a half-written SRT as a real one |
+| Record every written file in the ledger with its hash. Undo deletes a file only while its hash still matches | Undo must never remove a file Teletext did not write, or one someone edited since |
+| Name sidecars the Plex way: `<video stem>.en.srt`, `.en.sdh.srt`, `.en.forced.srt` | Plex reads only these names |
+| Put every process, HTTP and file call in Core behind an interface | Tests run on fakes, with no network and no share |
+| Keep API keys, the Plex token, share paths, hostnames and IPs out of tracked files | The repo is public. Settings live in `%LOCALAPPDATA%\Teletext`, secrets encrypted with DPAPI |
+| Test against copies in a local folder under `scratch\` (gitignored) | Touch the real library only when Jacob asks |
+| Spend provider downloads only on a candidate Jacob accepts or one that clears the auto-accept score | OpenSubtitles allows a free account 20 downloads a day. Searches are free |
+
+Theme house rules carry over from ShrinkRay: phosphor is the only light, pair every lamp with a
+word, scientifica at exactly 22 px, and only parts that move on real hardware animate. Signal red
+marks only actions that delete, which in Teletext means Undo. The wiki's Spec note lists the
+open question on teletext page colours; settle it before breaking the one-phosphor rule.
+
+## Verify a change
+
+1. `dotnet build Teletext.sln -c Release` with no warnings.
+2. `dotnet test Teletext.sln -c Release` with every test passing.
+3. For theme changes, open the gallery and screenshot Amber on Beige and Green on Graphite.
+   On-screen captures of WPF windows can come out white, so render off-screen to a
+   `RenderTargetBitmap` as ShrinkRay's `CLAUDE.md` describes.
+4. For scanner or verdict changes, scan a copied test library in `scratch\` that holds sidecars,
+   embedded SRT, ASS, PGS, signs-only tracks and a 4K HDR clip, and check every verdict.
+5. For provider changes, run against the live API by hand with Jacob's key from local settings,
+   and count the downloads the run spent.
+
+## Cutting a release
+
+Run `/release`. The release PR bumps `<Version>` in `Directory.Build.props` and adds
+`release-notes/vX.Y.Z.md`. A release workflow arrives with v0.1.0, modelled on ShrinkRay's.
+
+## Documentation
+
+The wiki holds the spec and the Decision Log. Its path goes in the gitignored
+`.claude/wiki-path.local`.
+
+## Deviations from the standard
+
+None.
