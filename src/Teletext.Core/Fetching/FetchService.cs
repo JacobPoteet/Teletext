@@ -28,6 +28,33 @@ public enum FetchOutcome
 
 public sealed record FetchResult(FetchOutcome Outcome, string Message, LedgerEntry? Entry = null);
 
+/// <summary>What the deck asks of fetching, so its tests run on a fake.</summary>
+public interface IFetchService
+{
+    /// <summary>True when at least one provider is set up.</summary>
+    bool HasProviders { get; }
+
+    /// <summary>Downloads left today on the limited provider, or null when none is set up.</summary>
+    int? DownloadsLeft { get; }
+
+    int QueueCount { get; }
+
+    bool IsQueued(string videoPath);
+
+    /// <summary>The newest change Teletext made for this video that Undo can still reverse, or null.</summary>
+    LedgerEntry? LastEntryFor(string videoPath);
+
+    Task<SearchResult> SearchAsync(VideoIdentity video, CancellationToken cancellationToken);
+
+    Task<FetchResult> FetchAsync(VideoIdentity video, string titleKey, SubtitleCandidate candidate, CancellationToken cancellationToken);
+
+    Task<FetchResult> AdoptAsync(VideoIdentity video, string strayPath, CancellationToken cancellationToken);
+
+    Task<UndoResult> UndoAsync(LedgerEntry entry, string? plexRatingKey, CancellationToken cancellationToken);
+
+    Task<int> DrainQueueAsync(Func<QueuedFetch, VideoIdentity?> resolve, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Searches every provider, ranks what they offer, and puts the chosen subtitle beside the video.
 /// Downloads on a limited provider spend the budget, and picks past it wait in the queue.
@@ -42,7 +69,7 @@ public sealed class FetchService(
     IPlexRefresher? plex,
     Func<string, string?> movieHash,
     Action<string> log,
-    Func<DateTime>? utcNow = null)
+    Func<DateTime>? utcNow = null) : IFetchService
 {
     private readonly Func<DateTime> _now = utcNow ?? (() => DateTime.UtcNow);
 
@@ -53,6 +80,15 @@ public sealed class FetchService(
     public Ledger Ledger => ledger;
 
     public bool HasProviders => providers.Count > 0;
+
+    public int? DownloadsLeft => providers.Any(p => p.CountsDownloads) ? budget.Remaining(_now()) : null;
+
+    public int QueueCount => queue.Count;
+
+    public bool IsQueued(string videoPath) => queue.Contains(videoPath);
+
+    public LedgerEntry? LastEntryFor(string videoPath) =>
+        ledger.Entries.FirstOrDefault(e => !e.IsUndone && e.VideoPath.Equals(videoPath, StringComparison.OrdinalIgnoreCase));
 
     public async Task<SearchResult> SearchAsync(VideoIdentity video, CancellationToken cancellationToken)
     {

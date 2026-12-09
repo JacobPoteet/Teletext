@@ -72,3 +72,43 @@ public sealed class PersistenceTests : IDisposable
         Assert.Equal(0, ProbeCache.Load(path).Count);
     }
 }
+
+public sealed class SecretSettingsTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "teletext-tests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Secrets_are_sealed_on_disk_and_open_on_load()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        var store = new SettingsStore(path, new ReverseBox());
+        var settings = new TeletextSettings
+        {
+            Services = new ServiceSettings { PlexUrl = "http://plex:32400", PlexToken = "token-abc", OpenSubtitlesUsername = "jacob", OpenSubtitlesPassword = "pw-123" },
+        };
+
+        store.Save(settings);
+
+        var disk = File.ReadAllText(path);
+        Assert.DoesNotContain("token-abc", disk);
+        Assert.DoesNotContain("pw-123", disk);
+        Assert.Contains("sealed:cba-nekot", disk);
+        Assert.Contains("http://plex:32400", disk);
+        Assert.Equal(settings.Services, store.Load().Services);
+    }
+
+    private sealed class ReverseBox : ISecretBox
+    {
+        public string Seal(string plain) => "sealed:" + new string(plain.Reverse().ToArray());
+
+        public string Open(string sealedText) => sealedText.StartsWith("sealed:", StringComparison.Ordinal) ? new string(sealedText[7..].Reverse().ToArray()) : "";
+    }
+}
