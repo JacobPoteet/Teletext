@@ -145,7 +145,7 @@ public sealed class FetchService(
             queue.Add(new QueuedFetch(video.Path, titleKey, candidate, _now()));
             return new FetchResult(FetchOutcome.Queued, $"No downloads left. Queued until {budget.ResetsAt(_now()).ToLocalTime():HH:mm}");
         }
-        catch (Exception ex) when (ex is HttpRequestException or ProviderAuthException or InvalidDataException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or ProviderAuthException or InvalidDataException or TaskCanceledException or Processes.ExternalToolException)
         {
             cancellationToken.ThrowIfCancellationRequested();
             log($"{provider.Name} download failed for {Path.GetFileName(video.Path)}: {ex.Message}");

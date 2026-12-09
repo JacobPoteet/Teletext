@@ -230,6 +230,19 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task With_only_the_files_own_track_to_search_an_empty_result_says_where_to_add_a_provider()
+    {
+        var services = new FakeServices();
+        services.Fetcher.Offer.Clear();
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+
+        vm.SelectedGap = vm.Page!.Gaps[0];
+
+        Assert.Contains("ADD OPENSUBTITLES OR SUBDL IN SETUP", vm.SearchPage!.Status);
+    }
+
+    [Fact]
     public async Task Back_returns_to_the_title_page()
     {
         var vm = await Started();
@@ -323,6 +336,8 @@ internal sealed class FakeServices : IDeckServices
     public void SaveSettings(TeletextSettings settings) => Settings = settings;
 
     public string? FindFfprobe(TeletextSettings settings) => Ffprobe;
+
+    public string? FindFfmpeg(TeletextSettings settings) => null;
 
     public Task<LibraryReport> ScanAsync(TeletextSettings settings, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {

@@ -20,6 +20,9 @@ public static class Scoring
     /// <summary>The score a season batch takes without asking, from v0.3.</summary>
     public const int AutoAccept = 80;
 
+    /// <summary>The score of the video's own ASS track, converted.</summary>
+    public const int EmbeddedScore = 95;
+
     public static IReadOnlyList<ScoredCandidate> Rank(VideoIdentity video, IEnumerable<SubtitleCandidate> candidates) =>
         candidates
             .Select(c => Score(video, c))
@@ -36,6 +39,13 @@ public static class Scoring
                 || (candidate.Episode is { } e && video.Episode is { } ve && e != ve)))
         {
             return null;
+        }
+
+        // The video's own ASS track: timed for this exact file, so it beats any download, but it
+        // loses styling and its signs, so a true hash match still wins.
+        if (candidate.Provider == EmbeddedAssSource.ProviderName)
+        {
+            return new ScoredCandidate(candidate, EmbeddedScore, ["FROM THIS FILE", "NO STYLING", "NO DOWNLOAD"]);
         }
 
         var reasons = new List<string>();

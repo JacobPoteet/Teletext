@@ -236,10 +236,12 @@ public sealed partial class MainViewModel
         page.Status = "SEARCHING...";
         page.Candidates.Clear();
         SelectedCandidate = null;
+        var online = _settings.Services.HasOpenSubtitles || _settings.Services.HasSubDl;
+        var noProvider = page.HasStray ? "NO PROVIDER SET UP. RENAME THE STRAY, OR ADD ONE IN SETUP." : "NO PROVIDER SET UP. ADD OPENSUBTITLES OR SUBDL IN SETUP.";
         if (!_fetcher.HasProviders)
         {
             page.IsSearching = false;
-            page.Status = page.HasStray ? "NO PROVIDER SET UP. RENAME THE STRAY, OR ADD ONE IN SETUP." : "NO PROVIDER SET UP. ADD OPENSUBTITLES OR SUBDL IN SETUP.";
+            page.Status = noProvider;
             return;
         }
 
@@ -259,7 +261,7 @@ public sealed partial class MainViewModel
 
             SelectedCandidate = page.Candidates.FirstOrDefault();
             page.Status = result.Candidates.Count == 0
-                ? "NOTHING FOUND. " + ProviderSummary(result.Providers)
+                ? online ? "NOTHING FOUND. " + ProviderSummary(result.Providers) : noProvider
                 : ProviderSummary(result.Providers);
             Raise(nameof(ServiceLamps));
         }
@@ -604,9 +606,14 @@ public sealed partial class MainViewModel
     }
 
     private static string ProviderSummary(IReadOnlyList<ProviderStatus> providers) =>
-        string.Join(" · ", providers.Select(p => p.Ok
+        string.Join(" · ", providers.Where(p => p.Name != EmbeddedAssSource.ProviderName || p.Found > 0).Select(p => p.Ok
             ? string.Create(CultureInfo.InvariantCulture, $"{Short(p.Name)} {p.Found}")
             : Short(p.Name) + " FAILED"));
 
-    private static string Short(string provider) => provider == OpenSubtitlesProvider.ProviderName ? "OPENSUBS" : provider.ToUpperInvariant();
+    private static string Short(string provider) => provider switch
+    {
+        OpenSubtitlesProvider.ProviderName => "OPENSUBS",
+        EmbeddedAssSource.ProviderName => "IN FILE",
+        _ => provider.ToUpperInvariant(),
+    };
 }

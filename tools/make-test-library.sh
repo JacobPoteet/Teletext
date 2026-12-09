@@ -6,9 +6,11 @@ cd "$(dirname "$0")/.."
 mkdir -p scratch
 L=scratch/test-library
 rm -rf "$L"; mkdir -p "$L"
-SRT=scratch/sub.srt; ASS=scratch/sub.ass
+SRT=scratch/sub.srt; ASS=scratch/sub.ass; FULL=scratch/full.ass
 printf '1\n00:00:00,500 --> 00:00:01,500\nHello there.\n' > $SRT
 printf '[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.50,0:00:01.50,Default,,0,0,0,,Hello there.\n' > $ASS
+# Full ASS for the anime episode Teletext converts: dialogue to keep, a positioned sign and a song to drop
+printf '[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1\nStyle: Signs,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,0,8,10,10,10,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:00.20,0:00:00.90,Default,,0,0,0,,{\i1}I think we should go back to the house now,{\i0} before it gets dark.\nDialogue: 0,0:00:01.00,0:00:01.80,Default,,0,0,0,,You know that this is not what I wanted,\Nbut it is what we have.\nDialogue: 0,0:00:00.20,0:00:01.80,Signs,,0,0,0,,{\pos(160,20)}TOKYO-3\nDialogue: 0,0:00:00.20,0:00:01.80,OP,,0,0,0,,{\k20}Zan{\k20}ko{\k20}ku\n' > $FULL
 V="-f lavfi -i testsrc=size=320x180:rate=24:duration=2"
 A="-f lavfi -i sine=frequency=440:duration=2"
 q() { ffmpeg -v error -y "$@"; }
@@ -30,7 +32,7 @@ clip "$C/Covered Show - S01E01.mkv" eng; cp $SRT "$C/Covered Show - S01E01.en.sr
 # Anime: Japanese audio, signs-only, full ASS, nothing
 N="$L/Anime/Mecha Show/Season 01"
 clip "$N/Mecha Show - S01E01.mkv" jpn -i $ASS -map 0 -map 1 -map 2 -c:s ass -metadata:s:s:0 language=eng -metadata:s:s:0 "title=Signs & Songs" -disposition:s:0 forced
-clip "$N/Mecha Show - S01E02.mkv" jpn -i $ASS -map 0 -map 1 -map 2 -c:s ass -metadata:s:s:0 language=eng -metadata:s:s:0 "title=Full Subtitles"
+clip "$N/Mecha Show - S01E02.mkv" jpn -i $FULL -map 0 -map 1 -map 2 -c:s ass -metadata:s:s:0 language=eng -metadata:s:s:0 "title=Full Subtitles"
 clip "$N/Mecha Show - S01E03.mkv" jpn
 
 # Films
@@ -47,5 +49,5 @@ printf '1\n00:00:00,200 --> 00:00:00,900\nI think we should go back to the house
 cp $STRAY "$S/Plain.Show.S01E01.1080p.WEB.h264-NTb.srt"
 cp $STRAY "$S/Plain Show - S01E04.Spanish.srt"
 mkdir -p "$L/Films/Small Film (2001)/Subs"; cp $STRAY "$L/Films/Small Film (2001)/Subs/English.srt"
-rm -f $SRT $ASS $STRAY
+rm -f $SRT $ASS $FULL $STRAY
 find "$L" -type f | sort

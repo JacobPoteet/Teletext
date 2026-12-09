@@ -51,6 +51,9 @@ public interface IDeckServices
     /// <summary>The full path of ffprobe, or null when it is nowhere to be found.</summary>
     string? FindFfprobe(TeletextSettings settings);
 
+    /// <summary>ffmpeg from settings, PATH or winget, else the one beside ffprobe. Null when none.</summary>
+    string? FindFfmpeg(TeletextSettings settings);
+
     Task<LibraryReport> ScanAsync(TeletextSettings settings, IProgress<ScanProgress>? progress, CancellationToken cancellationToken);
 
     Task<TitleCoverage> ScanTitleAsync(TeletextSettings settings, LibraryRoot root, string location, CancellationToken cancellationToken);
@@ -90,6 +93,18 @@ public sealed class DeckServices : IDeckServices
     public TeletextSettings LoadSettings() => _store.Load();
 
     public void SaveSettings(TeletextSettings settings) => _store.Save(settings);
+
+    public string? FindFfmpeg(TeletextSettings settings)
+    {
+        var found = ToolLocator.ResolveOnThisMachine(settings.FfmpegPath) ?? ToolLocator.ResolveOnThisMachine(settings.FfmpegPath + ".exe");
+        if (found is not null || FindFfprobe(settings) is not { } ffprobe)
+        {
+            return found;
+        }
+
+        var beside = Path.Combine(Path.GetDirectoryName(ffprobe) ?? "", "ffmpeg.exe");
+        return File.Exists(beside) ? beside : null;
+    }
 
     public string? FindFfprobe(TeletextSettings settings) => ToolLocator.ResolveOnThisMachine(settings.FfprobePath)
         ?? ToolLocator.ResolveOnThisMachine(settings.FfprobePath + ".exe");
@@ -173,6 +188,11 @@ public sealed class DeckServices : IDeckServices
     {
         var s = settings.Services;
         var providers = new List<ISubtitleProvider>();
+        if (FindFfmpeg(settings) is { } ffmpeg)
+        {
+            providers.Add(new EmbeddedAssSource(_runner, ffmpeg));
+        }
+
         if (s.HasOpenSubtitles)
         {
             providers.Add(new OpenSubtitlesProvider(_http, new OpenSubtitlesAccount(s.OpenSubtitlesApiKey, s.OpenSubtitlesUsername, s.OpenSubtitlesPassword), UserAgent));
