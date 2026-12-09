@@ -28,7 +28,8 @@ public sealed record VideoCoverage(
     string AudioLanguage,
     string ProbeError = "",
     IReadOnlyList<string>? Strays = null,
-    double? DurationSeconds = null)
+    double? DurationSeconds = null,
+    double? FrameRate = null)
 {
     /// <summary><see cref="Strays"/>, never null.</summary>
     public IReadOnlyList<string> StrayFiles => Strays ?? [];

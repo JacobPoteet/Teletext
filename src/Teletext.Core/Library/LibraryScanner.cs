@@ -233,7 +233,7 @@ public sealed class LibraryScanner
         }
 
         var strays = verdict == Verdict.Covered ? [] : Strays.For(path, kind, folders);
-        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, error, strays, cached?.DurationSeconds);
+        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, error, strays, cached?.DurationSeconds, cached?.FrameRate);
     }
 
     private async Task<CachedProbe> ProbeAsync(string path, FileStamp stamp, CancellationToken cancellationToken)
@@ -248,6 +248,7 @@ public sealed class LibraryScanner
             video?.Height,
             video?.IsHdr ?? false,
             Language.Normalize(info.MainAudio?.Language),
-            info.SubtitleStreams.Select(SubtitleTrack.FromStream).ToList());
+            info.SubtitleStreams.Select(SubtitleTrack.FromStream).ToList(),
+            video?.FrameRate);
     }
 }
