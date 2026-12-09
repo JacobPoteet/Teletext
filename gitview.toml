@@ -9,3 +9,7 @@ command = "dotnet build Teletext.sln -c Release"
 [[task]]
 name = "test"
 command = "dotnet test Teletext.sln -c Release"
+
+[[task]]
+name = "run on scratch"
+command = 'dotnet run --project src/Teletext.App -- --data scratch\data'
