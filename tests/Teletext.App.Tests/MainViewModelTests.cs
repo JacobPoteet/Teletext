@@ -339,6 +339,10 @@ internal sealed class FakeServices : IDeckServices
 
     public string? FindFfmpeg(TeletextSettings settings) => null;
 
+    public string? Alass { get; set; }
+
+    public string? FindAlass(TeletextSettings settings) => Alass;
+
     public Task<LibraryReport> ScanAsync(TeletextSettings settings, IProgress<ScanProgress>? progress, CancellationToken cancellationToken)
     {
         Scans++;

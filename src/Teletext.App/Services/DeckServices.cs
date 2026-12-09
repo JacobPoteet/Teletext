@@ -10,6 +10,7 @@ using Teletext.Core.Media;
 using Teletext.Core.Processes;
 using Teletext.Core.Providers;
 using Teletext.Core.Settings;
+using Teletext.Core.Timing;
 using Teletext.Core.Writing;
 
 namespace Teletext.App.Services;
@@ -54,6 +55,9 @@ public interface IDeckServices
     /// <summary>ffmpeg from settings, PATH or winget, else the one beside ffprobe. Null when none.</summary>
     string? FindFfmpeg(TeletextSettings settings);
 
+    /// <summary>alass from settings, PATH or winget's links folder. Null when not installed.</summary>
+    string? FindAlass(TeletextSettings settings);
+
     Task<LibraryReport> ScanAsync(TeletextSettings settings, IProgress<ScanProgress>? progress, CancellationToken cancellationToken);
 
     Task<TitleCoverage> ScanTitleAsync(TeletextSettings settings, LibraryRoot root, string location, CancellationToken cancellationToken);
@@ -93,6 +97,9 @@ public sealed class DeckServices : IDeckServices
     public TeletextSettings LoadSettings() => _store.Load();
 
     public void SaveSettings(TeletextSettings settings) => _store.Save(settings);
+
+    public string? FindAlass(TeletextSettings settings) =>
+        ToolLocator.ResolveOnThisMachine(settings.AlassPath) ?? ToolLocator.ResolveOnThisMachine(settings.AlassPath + ".exe");
 
     public string? FindFfmpeg(TeletextSettings settings)
     {
@@ -188,7 +195,8 @@ public sealed class DeckServices : IDeckServices
     {
         var s = settings.Services;
         var providers = new List<ISubtitleProvider>();
-        if (FindFfmpeg(settings) is { } ffmpeg)
+        var ffmpeg = FindFfmpeg(settings);
+        if (ffmpeg is not null)
         {
             providers.Add(new EmbeddedAssSource(_runner, ffmpeg));
         }
@@ -214,7 +222,10 @@ public sealed class DeckServices : IDeckServices
             ledger,
             s.HasPlex ? new PlexCatalog(_http, s.PlexUrl, s.PlexToken) : null,
             MovieHash.TryCompute,
-            _log.Write);
+            _log.Write,
+            aligner: ffmpeg is not null && FindAlass(settings) is { } alass
+                ? new AlassAligner(_runner, files, alass, ffmpeg, Path.GetTempPath())
+                : null);
     }
 
     private LibraryScanner Scanner(TeletextSettings settings)

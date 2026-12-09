@@ -439,7 +439,8 @@ public sealed partial class MainViewModel
 
     private static string Describe(FetchResult result) => result.Outcome switch
     {
-        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED TO THE PLEX NAME" : "WRITTEN",
+        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED TO THE PLEX NAME"
+            : result.Message.Length > 0 ? result.Message.ToUpperInvariant() : "WRITTEN",
         FetchOutcome.Queued => result.Message.ToUpperInvariant(),
         FetchOutcome.TargetExists => "A SUBTITLE ALREADY SITS THERE. NOTHING WRITTEN",
         FetchOutcome.Rejected => "REJECTED: " + result.Message,

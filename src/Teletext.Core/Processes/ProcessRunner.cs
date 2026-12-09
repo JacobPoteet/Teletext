@@ -11,7 +11,8 @@ public sealed record ProcessSpec(
     IReadOnlyList<string> Arguments,
     bool CaptureStandardOutput = false,
     Action<string>? OnStandardOutputLine = null,
-    Action<string>? OnStandardErrorLine = null);
+    Action<string>? OnStandardErrorLine = null,
+    IReadOnlyDictionary<string, string>? Environment = null);
 
 /// <param name="StandardOutput">All of stdout when captured, otherwise empty.</param>
 /// <param name="StandardErrorTail">The last lines of stderr, for error messages.</param>
@@ -69,6 +70,11 @@ public sealed class ProcessRunner : IProcessRunner
         foreach (var argument in spec.Arguments)
         {
             startInfo.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in spec.Environment ?? new Dictionary<string, string>())
+        {
+            startInfo.Environment[name] = value;
         }
 
         using var process = new Process { StartInfo = startInfo };

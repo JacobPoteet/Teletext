@@ -33,6 +33,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isSetupOpen;
     private bool _settingsDirty;
     private string? _ffprobe;
+    private string? _alass;
     private string _clock = "";
 
     /// <param name="applyTheme">Switches the theme to a phosphor and a chassis by name.</param>
@@ -332,6 +333,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string FfprobeWord => _ffprobe is null ? "MISSING" : "FOUND";
 
+    /// <summary>alass is optional: without it Teletext writes subtitles with the timing they came with.</summary>
+    public string AlassText => _alass ?? "Optional timing check. Put alass-cli.exe (github.com/kaegi/alass) on PATH.";
+
+    public LampState AlassLamp => _alass is null ? LampState.Off : LampState.Ok;
+
+    public string AlassWord => _alass is null ? "NOT FOUND" : "FOUND";
+
     // ---------- Lifecycle ----------
 
     /// <summary>Finds ffprobe, then scans, or opens setup when no library is set.</summary>
@@ -507,7 +515,8 @@ public sealed partial class MainViewModel : ObservableObject
     private void FindTools()
     {
         _ffprobe = _services.FindFfprobe(_settings);
-        Raise(nameof(FfprobeText), nameof(FfprobeLamp), nameof(FfprobeWord), nameof(StatusWord), nameof(StatusLamp), nameof(StatusBlink), nameof(PageMessage));
+        _alass = _services.FindAlass(_settings);
+        Raise(nameof(AlassText), nameof(AlassLamp), nameof(AlassWord), nameof(FfprobeText), nameof(FfprobeLamp), nameof(FfprobeWord), nameof(StatusWord), nameof(StatusLamp), nameof(StatusBlink), nameof(PageMessage));
         ScanCommand.Refresh();
     }
 

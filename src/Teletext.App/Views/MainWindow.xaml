@@ -632,6 +632,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
@@ -642,15 +643,23 @@
                                            VerticalAlignment="Center" ToolTip="{Binding FfprobeText}" />
                             </DockPanel>
 
-                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="alass" VerticalAlignment="Center" />
+                            <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,8">
+                                <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding AlassWord}" State="{Binding AlassLamp}"
+                                         VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SR.Text.Caption}" Margin="14,0,0,0" Text="{Binding AlassText}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" ToolTip="{Binding AlassText}" />
+                            </DockPanel>
+
+                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="AMBER" IsChecked="{Binding IsAmber}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="GREEN" IsChecked="{Binding IsGreen}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="ICE" IsChecked="{Binding IsIce}" />
                             </StackPanel>
 
-                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="BEIGE" IsChecked="{Binding IsBeige}" />
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="GRAPHITE" IsChecked="{Binding IsGraphite}" />
                             </StackPanel>

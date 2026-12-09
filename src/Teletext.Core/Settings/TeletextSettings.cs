@@ -15,6 +15,9 @@ public sealed record TeletextSettings
     /// <summary>For ASS to SRT. A full path or a bare name; next to ffprobe when not found.</summary>
     public string FfmpegPath { get; init; } = "ffmpeg";
 
+    /// <summary>Optional timing check, from github.com/kaegi/alass. Teletext runs without it.</summary>
+    public string AlassPath { get; init; } = "alass-cli";
+
     /// <summary>The theme's phosphor: Amber, Green or Ice.</summary>
     public string Phosphor { get; init; } = "Amber";
 
