@@ -243,6 +243,22 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Batch_fetches_every_high_scorer_on_the_page_and_sums_up()
+    {
+        var services = new FakeServices { Rescanned = Title("Alpha", false, Verdict.Covered, Verdict.Covered, Verdict.Covered) };
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+        Assert.True(vm.BatchCommand.CanExecute(null));
+
+        await vm.BatchAsync();
+
+        Assert.Equal(2, services.Fetcher.Fetched.Count);
+        Assert.Equal("BATCH: 2 WRITTEN", vm.ScanLine);
+        Assert.Empty(vm.Page!.Gaps);
+        Assert.False(vm.BatchCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task Back_returns_to_the_title_page()
     {
         var vm = await Started();

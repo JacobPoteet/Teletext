@@ -187,6 +187,7 @@ public sealed partial class MainViewModel : ObservableObject
                 Raise(nameof(HasPage), nameof(PageMessage), nameof(ShowTitlePage));
                 RescanTitleCommand.Refresh();
                 OpenTitleFolderCommand.Refresh();
+                BatchCommand?.Refresh();
             }
         }
     }
@@ -241,6 +242,7 @@ public sealed partial class MainViewModel : ObservableObject
                 Raise(nameof(MonitorMessage), nameof(StatusWord), nameof(StatusLamp), nameof(StatusBlink));
                 ScanCommand.Refresh();
                 RescanTitleCommand.Refresh();
+                BatchCommand?.Refresh();
             }
         }
     }

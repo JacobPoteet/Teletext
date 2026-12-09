@@ -40,6 +40,9 @@ public sealed partial class MainViewModel
 
     public RelayCommand BackCommand { get; private set; } = null!;
 
+    /// <summary>Fills the page's gaps without asking, as far as <see cref="SeasonBatch"/> safely can.</summary>
+    public RelayCommand BatchCommand { get; private set; } = null!;
+
     // ---------- Search page ----------
 
     /// <summary>The gap picked on the page. Picking one opens its search page and searches at once, since searches are free.</summary>
@@ -345,6 +348,54 @@ public sealed partial class MainViewModel
         RenameStrayCommand = new RelayCommand(() => _ = RenameStrayAsync(), () => SearchPage is { HasStray: true } && !IsWorking);
         UndoCommand = new RelayCommand(() => _ = UndoAsync(), () => _fetcher?.LastEntry is not null && !IsWorking);
         BackCommand = new RelayCommand(CloseSearch, () => SearchPage is not null);
+        BatchCommand = new RelayCommand(() => _ = BatchAsync(), () => Page is { Title.GapCount: > 0 } && _fetcher is not null && !IsWorking && !IsScanning);
+    }
+
+    public async Task BatchAsync()
+    {
+        if (Page is not { } page || _fetcher is null || IsWorking)
+        {
+            return;
+        }
+
+        CloseSearch();
+        IsWorking = true;
+        var title = page.Title;
+        var videos = title.Gaps
+            .OrderBy(v => v.Season).ThenBy(v => v.Episode ?? int.MaxValue)
+            .Select(v => new BatchVideo(_index.Resolve(title, v), v.Code, v.StrayFiles))
+            .ToList();
+        var count = 0;
+        var progress = new InlineProgress<BatchItem>(item =>
+        {
+            count++;
+            ScanLine = string.Create(CultureInfo.InvariantCulture, $"BATCH {count}/{videos.Count}: {item.Code} {SeasonBatch.Word(item.Outcome)}");
+            _services.Log($"Batch {title.Name} {item.Code}: {item.Outcome} {item.Detail}");
+            RaiseCounters();
+        });
+        try
+        {
+            var items = await SeasonBatch.RunAsync(_fetcher, videos, title.Key, progress, _cancel.Token);
+            ScanLine = "BATCH: " + SeasonBatch.Summary(items);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or HttpRequestException)
+        {
+            _services.Log("Batch failed: " + ex);
+            ScanLine = "BATCH FAILED: " + ex.Message.ToUpperInvariant();
+        }
+        finally
+        {
+            IsWorking = false;
+            RaiseCounters();
+        }
+
+        if (title.Videos.FirstOrDefault() is { } first)
+        {
+            await RescanTitleOfAsync(first.Path);
+        }
     }
 
     private void RefreshFetchCommands()
@@ -354,12 +405,14 @@ public sealed partial class MainViewModel
         RenameStrayCommand.Refresh();
         UndoCommand.Refresh();
         BackCommand.Refresh();
+        BatchCommand.Refresh();
     }
 
     private void RaiseCounters()
     {
         Raise(nameof(DownloadsDigits), nameof(QueueDigits), nameof(UndoText), nameof(ServiceLamps));
         UndoCommand.Refresh();
+        BatchCommand.Refresh();
     }
 
     /// <summary>Builds the fetcher for the current settings and loads the catalogs in the background.</summary>
