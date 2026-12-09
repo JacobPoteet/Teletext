@@ -132,27 +132,93 @@ public sealed partial class MainViewModel
 
     // ---------- Service panel: services ----------
 
-    public string OpenSubtitlesApiKey { get; set; } = "";
+    private string _openSubtitlesApiKey = "";
 
-    public string OpenSubtitlesUsername { get; set; } = "";
+    public string OpenSubtitlesApiKey
+    {
+        get => _openSubtitlesApiKey;
+        set => Set(ref _openSubtitlesApiKey, value);
+    }
 
-    public string OpenSubtitlesPassword { get; set; } = "";
+    private string _openSubtitlesUsername = "";
 
-    public string OpenSubtitlesDailyLimit { get; set; } = "20";
+    public string OpenSubtitlesUsername
+    {
+        get => _openSubtitlesUsername;
+        set => Set(ref _openSubtitlesUsername, value);
+    }
 
-    public string SubDlApiKey { get; set; } = "";
+    private string _openSubtitlesPassword = "";
 
-    public string PlexUrl { get; set; } = "";
+    public string OpenSubtitlesPassword
+    {
+        get => _openSubtitlesPassword;
+        set => Set(ref _openSubtitlesPassword, value);
+    }
 
-    public string PlexToken { get; set; } = "";
+    private string _openSubtitlesDailyLimit = "20";
 
-    public string SonarrUrl { get; set; } = "";
+    public string OpenSubtitlesDailyLimit
+    {
+        get => _openSubtitlesDailyLimit;
+        set => Set(ref _openSubtitlesDailyLimit, value);
+    }
 
-    public string SonarrApiKey { get; set; } = "";
+    private string _subDlApiKey = "";
 
-    public string RadarrUrl { get; set; } = "";
+    public string SubDlApiKey
+    {
+        get => _subDlApiKey;
+        set => Set(ref _subDlApiKey, value);
+    }
 
-    public string RadarrApiKey { get; set; } = "";
+    private string _plexUrl = "";
+
+    public string PlexUrl
+    {
+        get => _plexUrl;
+        set => Set(ref _plexUrl, value);
+    }
+
+    private string _plexToken = "";
+
+    public string PlexToken
+    {
+        get => _plexToken;
+        set => Set(ref _plexToken, value);
+    }
+
+    private string _sonarrUrl = "";
+
+    public string SonarrUrl
+    {
+        get => _sonarrUrl;
+        set => Set(ref _sonarrUrl, value);
+    }
+
+    private string _sonarrApiKey = "";
+
+    public string SonarrApiKey
+    {
+        get => _sonarrApiKey;
+        set => Set(ref _sonarrApiKey, value);
+    }
+
+    private string _radarrUrl = "";
+
+    public string RadarrUrl
+    {
+        get => _radarrUrl;
+        set => Set(ref _radarrUrl, value);
+    }
+
+    private string _radarrApiKey = "";
+
+    public string RadarrApiKey
+    {
+        get => _radarrApiKey;
+        set => Set(ref _radarrApiKey, value);
+    }
 
     // ---------- Commands ----------
 

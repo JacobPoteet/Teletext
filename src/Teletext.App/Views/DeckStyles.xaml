@@ -71,6 +71,19 @@
         <Setter Property="CaretBrush" Value="{DynamicResource SR.Ink}" />
     </Style>
 
+    <!-- What an empty card field wants, in faint ink. Hit tests pass through to the field -->
+    <Style x:Key="FieldHint" TargetType="TextBlock">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Margin" Value="10,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="FontFamily" Value="{DynamicResource SR.Font.Silk}" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource SR.Ink}" />
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
     <!-- A lamp with a silkscreen word, as printed on the panel -->
     <DataTemplate x:Key="SilkWord">
         <sr:TrackedText Text="{Binding}" Style="{StaticResource SR.Silk}" FontSize="11" Tracking="0.12"

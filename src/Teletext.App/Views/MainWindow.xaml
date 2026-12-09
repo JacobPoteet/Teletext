@@ -366,7 +366,8 @@
                                     </DockPanel>
 
                                     <!-- P889: what the rip is, any stray SRT, and the ranked candidates -->
-                                    <DockPanel Visibility="{Binding HasSearchPage, Converter={StaticResource Visible}}" DataContext="{Binding SearchPage}">
+                                    <DockPanel DataContext="{Binding SearchPage}"
+                                               Visibility="{Binding DataContext.HasSearchPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
                                         <StackPanel DockPanel.Dock="Top">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Back" Height="28" VerticalAlignment="Top"
@@ -679,6 +680,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="64" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -688,21 +691,54 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="OpenSubs" VerticalAlignment="Center" />
-                            <Grid Grid.Row="0" Grid.Column="1" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesApiKey, Mode=TwoWay}" AutomationProperties.Name="OpenSubtitles API key" ToolTip="OpenSubtitles API key" /></Grid>
-                            <Grid Grid.Row="0" Grid.Column="3" Margin="0,5"><TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesUsername, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="OpenSubtitles username" ToolTip="OpenSubtitles username" /></Grid>
-                            <Grid Grid.Row="0" Grid.Column="5" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesPassword, Mode=TwoWay}" AutomationProperties.Name="OpenSubtitles password" ToolTip="OpenSubtitles password" /></Grid>
+                            <Grid Grid.Row="0" Grid.Column="1" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding OpenSubtitlesApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="3" Margin="0,5" ToolTip="Username">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesUsername, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Username" Visibility="{Binding OpenSubtitlesUsername, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="5" Margin="0,5" ToolTip="Password">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesPassword, Mode=TwoWay}" AutomationProperties.Name="Password" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Password" Visibility="{Binding OpenSubtitlesPassword, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="7" Margin="0,5" ToolTip="OpenSubtitles downloads a day: 20 free, 1000 VIP">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesDailyLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="OpenSubtitles downloads a day" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Limit" Visibility="{Binding OpenSubtitlesDailyLimit, Converter={StaticResource Empty}}" />
+                            </Grid>
                             <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="SubDL" VerticalAlignment="Center" />
-                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SubDlApiKey, Mode=TwoWay}" AutomationProperties.Name="SubDL API key" ToolTip="SubDL API key" /></Grid>
-                            <Grid Grid.Row="1" Grid.Column="3" Margin="0,5"><TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesDailyLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="OpenSubtitles downloads a day: 20 free, 1000 VIP" ToolTip="OpenSubtitles downloads a day: 20 free, 1000 VIP" /></Grid>
+                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SubDlApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SubDlApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
                             <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Plex" VerticalAlignment="Center" />
-                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,5"><TextBox Style="{StaticResource CardText}" Text="{Binding PlexUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Plex address, such as http://plex.local:32400" ToolTip="Plex address, such as http://plex.local:32400" /></Grid>
-                            <Grid Grid.Row="2" Grid.Column="3" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding PlexToken, Mode=TwoWay}" AutomationProperties.Name="Plex token" ToolTip="Plex token" /></Grid>
+                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://plex.local:32400">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding PlexUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://plex.local:32400" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding PlexUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="2" Grid.Column="3" Margin="0,5" ToolTip="Token">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding PlexToken, Mode=TwoWay}" AutomationProperties.Name="Token" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Token" Visibility="{Binding PlexToken, Converter={StaticResource Empty}}" />
+                            </Grid>
                             <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Sonarr" VerticalAlignment="Center" />
-                            <Grid Grid.Row="3" Grid.Column="1" Margin="0,5"><TextBox Style="{StaticResource CardText}" Text="{Binding SonarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Sonarr address" ToolTip="Sonarr address" /></Grid>
-                            <Grid Grid.Row="3" Grid.Column="3" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SonarrApiKey, Mode=TwoWay}" AutomationProperties.Name="Sonarr API key" ToolTip="Sonarr API key" /></Grid>
+                            <Grid Grid.Row="3" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://sonarr.local:8989">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding SonarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://sonarr.local:8989" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding SonarrUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="3" Grid.Column="3" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SonarrApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SonarrApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
                             <sr:TrackedText Grid.Row="4" Style="{StaticResource SR.Silk}" Text="Radarr" VerticalAlignment="Center" />
-                            <Grid Grid.Row="4" Grid.Column="1" Margin="0,5"><TextBox Style="{StaticResource CardText}" Text="{Binding RadarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Radarr address" ToolTip="Radarr address" /></Grid>
-                            <Grid Grid.Row="4" Grid.Column="3" Margin="0,5"><PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding RadarrApiKey, Mode=TwoWay}" AutomationProperties.Name="Radarr API key" ToolTip="Radarr API key" /></Grid>
+                            <Grid Grid.Row="4" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://radarr.local:7878">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding RadarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://radarr.local:7878" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding RadarrUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="4" Grid.Column="3" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding RadarrApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding RadarrApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
                         </Grid>
                     </StackPanel>
                 </ContentControl>
