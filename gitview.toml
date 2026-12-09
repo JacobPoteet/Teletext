@@ -14,6 +14,16 @@ command = "dotnet test Teletext.sln -c Release"
 name = "run on scratch"
 command = 'dotnet run --project src/Teletext.App -- --data scratch\data'
 
+# Builds this checkout and installs it for your user with a Start menu shortcut. Your settings
+# in %LOCALAPPDATA%\Teletext stay put.
+[[task]]
+name = "install"
+command = "powershell -ExecutionPolicy Bypass -File tools/install-local.ps1"
+
+[[task]]
+name = "install and launch"
+command = "powershell -ExecutionPolicy Bypass -File tools/install-local.ps1 -Launch"
+
 # Live provider check (CLAUDE.md verify step 5). Enter the keys once in Setup with "enter keys",
 # then "live check" searches a real file name. Searches are free; it downloads nothing.
 [[task]]
