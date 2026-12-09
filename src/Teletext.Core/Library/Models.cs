@@ -1,0 +1,104 @@
+using Teletext.Core.Subtitles;
+
+namespace Teletext.Core.Library;
+
+public enum LibraryKind
+{
+    Tv,
+    Film,
+}
+
+/// <summary>A library folder from settings: a TV or film root, and whether it holds anime.</summary>
+public sealed record LibraryRoot(string Path, LibraryKind Kind, bool IsAnime = false);
+
+public enum SkipReason
+{
+    None,
+
+    /// <summary>A 2160p HDR film. Those rips come with subtitles, so the deck leaves them out.</summary>
+    UhdHdr,
+}
+
+/// <summary>One video and what its subtitles cover.</summary>
+/// <param name="Code">An episode's <c>S01E03</c>, or a film version's picture size such as <c>1080p</c>.</param>
+/// <param name="AudioLanguage">The main audio's language code, or <c>und</c>.</param>
+/// <param name="ProbeError">Why ffprobe could not read the file, or empty.</param>
+public sealed record VideoCoverage(
+    string Path,
+    int Season,
+    int? Episode,
+    string Code,
+    string Title,
+    Verdict Verdict,
+    IReadOnlyList<SubtitleTrack> Tracks,
+    string AudioLanguage,
+    SkipReason Skip,
+    string ProbeError = "")
+{
+    /// <summary>True when the video needs subtitles and the deck should list it.</summary>
+    public bool IsGap => Skip == SkipReason.None && Verdict != Verdict.Covered;
+
+    /// <summary>True when the main audio is in a known language other than English, as with most anime.</summary>
+    public bool HasForeignAudio => AudioLanguage != Language.Undetermined && AudioLanguage != Language.English;
+
+    /// <summary>Lower sorts first: missing dialogue under foreign audio, then missing, signs only, untagged, pictures.</summary>
+    public int Urgency => Verdict switch
+    {
+        Verdict.Missing when HasForeignAudio => 0,
+        Verdict.SignsOnly when HasForeignAudio => 0,
+        Verdict.Missing => 1,
+        Verdict.SignsOnly => 2,
+        Verdict.Unknown => 3,
+        Verdict.ImageOnly => 4,
+        _ => 5,
+    };
+}
+
+/// <summary>A show, or a film with its versions, and the coverage of each video in it.</summary>
+/// <param name="Key">The show's folder name, or <c>film:</c> and the film's name, so a show and a film with one name stay apart.</param>
+public sealed record TitleCoverage(string Key, string Name, string Location, LibraryKind Kind, bool IsAnime, IReadOnlyList<VideoCoverage> Videos)
+{
+    public IEnumerable<VideoCoverage> Gaps => Videos.Where(v => v.IsGap);
+
+    public int GapCount => Videos.Count(v => v.IsGap);
+
+    public int SkippedCount => Videos.Count(v => v.Skip != SkipReason.None);
+
+    public int Count(Verdict verdict) => Videos.Count(v => v.Skip == SkipReason.None && v.Verdict == verdict);
+
+    /// <summary>The most urgent gap's <see cref="VideoCoverage.Urgency"/>, or past every gap when there is none.</summary>
+    public int Urgency => Gaps.Select(v => v.Urgency).DefaultIfEmpty(int.MaxValue).Min();
+
+    public static string KeyFor(LibraryKind kind, string name) => kind == LibraryKind.Film ? "film:" + name : name;
+}
+
+/// <summary>Every title a scan read, with the ones that have gaps sorted most urgent first.</summary>
+public sealed record LibraryReport(IReadOnlyList<TitleCoverage> Titles)
+{
+    public static LibraryReport Empty { get; } = new([]);
+
+    /// <summary>Titles with gaps: most urgent first, then most gaps, then by name.</summary>
+    public IReadOnlyList<TitleCoverage> WithGaps => Titles
+        .Where(t => t.GapCount > 0)
+        .OrderBy(t => t.Urgency)
+        .ThenByDescending(t => t.GapCount)
+        .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    public int VideoCount => Titles.Sum(t => t.Videos.Count);
+
+    public int GapCount => Titles.Sum(t => t.GapCount);
+
+    public int SkippedCount => Titles.Sum(t => t.SkippedCount);
+
+    public int CoveredCount => Titles.Sum(t => t.Count(Verdict.Covered));
+
+    public int Count(Verdict verdict) => Titles.Sum(t => t.Count(verdict));
+
+    /// <summary>The report with one title replaced, or added when it is new.</summary>
+    public LibraryReport With(TitleCoverage title)
+    {
+        var titles = Titles.Where(t => t.Key != title.Key).Append(title).ToList();
+        return new LibraryReport(titles);
+    }
+}
