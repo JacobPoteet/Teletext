@@ -104,14 +104,23 @@ public sealed partial record ReleaseName(RipSource Source, string Resolution, st
             return "";
         }
 
+        // " - " separates Plex and Sonarr name parts (Show - S01E01 - Title); a group follows the dash directly.
+        if (char.IsWhiteSpace(trimmed[dash + 1]) || (dash > 0 && char.IsWhiteSpace(trimmed[dash - 1])))
+        {
+            return "";
+        }
+
         var group = trimmed[(dash + 1)..].Trim();
-        if (group.Contains(' ') || group.Contains('.') || NotGroups.Contains(group) || ResolutionOnly().IsMatch(group))
+        if (EpisodeCode().IsMatch(group) || group.Contains(' ') || group.Contains('.') || NotGroups.Contains(group) || ResolutionOnly().IsMatch(group))
         {
             return "";
         }
 
         return group;
     }
+
+    [GeneratedRegex(@"^S\d{1,3}E\d{1,4}", RegexOptions.IgnoreCase)]
+    private static partial Regex EpisodeCode();
 
     [GeneratedRegex(@"[\s\.\[\]\(\)_]+")]
     private static partial Regex Split();

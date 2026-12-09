@@ -34,6 +34,13 @@ public class ReleaseNameTests
         Assert.Equal((source, resolution, service, group, remux), (release.Source, release.Resolution, release.Service, release.Group, release.IsRemux));
     }
 
+    [Theory]
+    [InlineData("Plain Show - S01E01.mkv")]
+    [InlineData("Andor - S01E01 - Kassa WEBDL-2160p.mkv")]
+    [InlineData("Alien - Romulus (2024) [WEBDL-2160p].mkv")]
+    [InlineData("Show.S01E01-S01E02.mkv")]
+    public void A_plex_name_separator_is_not_a_group(string name) => Assert.Equal("", ReleaseName.Parse(name).Group);
+
     [Fact]
     public void Same_source_needs_a_known_source_on_both()
     {
