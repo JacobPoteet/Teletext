@@ -58,6 +58,14 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task The_monitor_counts_titles_only_when_a_filter_hides_some()
+    {
+        var vm = await Started();
+
+        Assert.Equal("", vm.MonitorMessage);
+    }
+
+    [Fact]
     public async Task Filters_and_find_narrow_the_list()
     {
         var vm = await Started();
@@ -239,7 +247,7 @@ public class MainViewModelTests
 
         vm.SelectedGap = vm.Page!.Gaps[0];
 
-        Assert.Contains("ADD OPENSUBTITLES OR SUBDL IN SETUP", vm.SearchPage!.Status);
+        Assert.Equal("NO PROVIDER. ADD ONE IN SETUP", vm.SearchPage!.Status);
     }
 
     [Fact]

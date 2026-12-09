@@ -95,7 +95,7 @@ public sealed class SearchPageViewModel : ObservableObject
             var tmdb = Identity.IsEpisode ? ids.ShowTmdbId : ids.TmdbId;
             return imdb is not null ? "IMDB " + imdb.ToUpperInvariant()
                 : tmdb is { } t ? "TMDB " + t.ToString(CultureInfo.InvariantCulture)
-                : "NO ID. SEARCHING BY NAME";
+                : "NO ID · BY NAME";
         }
     }
 

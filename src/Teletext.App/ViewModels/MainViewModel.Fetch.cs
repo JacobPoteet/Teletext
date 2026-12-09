@@ -246,7 +246,7 @@ public sealed partial class MainViewModel
         page.Candidates.Clear();
         SelectedCandidate = null;
         var online = _settings.Services.HasOpenSubtitles || _settings.Services.HasSubDl;
-        var noProvider = page.HasStray ? "NO PROVIDER SET UP. RENAME THE STRAY, OR ADD ONE IN SETUP." : "NO PROVIDER SET UP. ADD OPENSUBTITLES OR SUBDL IN SETUP.";
+        const string noProvider = "NO PROVIDER. ADD ONE IN SETUP";
         if (!_fetcher.HasProviders)
         {
             page.IsSearching = false;
@@ -308,7 +308,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        await RunAsync(page, "CHECKING THE STRAY...", () => _fetcher.AdoptAsync(page.Identity, page.Gap.Video.StrayFiles[0], _cancel.Token));
+        await RunAsync(page, "CHECKING...", () => _fetcher.AdoptAsync(page.Identity, page.Gap.Video.StrayFiles[0], _cancel.Token));
     }
 
     public async Task UndoAsync()
@@ -326,9 +326,9 @@ public sealed partial class MainViewModel
             ScanLine = result switch
             {
                 UndoResult.Done => "UNDONE: " + Path.GetFileName(entry.Path).ToUpperInvariant(),
-                UndoResult.Changed => "NOT UNDONE: THE FILE CHANGED SINCE TELETEXT WROTE IT",
-                UndoResult.Blocked => "NOT UNDONE: SOMETHING SITS AT THE OLD NAME",
-                UndoResult.Missing => "NOTHING TO UNDO: THE FILE IS GONE",
+                UndoResult.Changed => "NOT UNDONE: FILE EDITED SINCE",
+                UndoResult.Blocked => "NOT UNDONE: OLD NAME TAKEN",
+                UndoResult.Missing => "NOT UNDONE: FILE GONE",
                 _ => "ALREADY UNDONE",
             };
             await RescanTitleOfAsync(entry.VideoPath);
@@ -491,7 +491,7 @@ public sealed partial class MainViewModel
         SearchPage = new SearchPageViewModel(title, gap, _index.Resolve(title, gap.Video));
         if (_fetcher?.IsQueued(gap.Video.Path) == true)
         {
-            SearchPage.Status = "QUEUED FOR TOMORROW'S DOWNLOADS";
+            SearchPage.Status = "QUEUED";
         }
 
         await SearchAsync();
@@ -538,10 +538,10 @@ public sealed partial class MainViewModel
 
     private static string Describe(FetchResult result) => result.Outcome switch
     {
-        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED TO THE PLEX NAME"
+        FetchOutcome.Written => result.Entry?.Action == LedgerAction.Renamed ? "RENAMED"
             : result.Message.Length > 0 ? result.Message.ToUpperInvariant() : "WRITTEN",
         FetchOutcome.Queued => result.Message.ToUpperInvariant(),
-        FetchOutcome.TargetExists => "A SUBTITLE ALREADY SITS THERE. NOTHING WRITTEN",
+        FetchOutcome.TargetExists => "SUBTITLE ALREADY THERE",
         FetchOutcome.Rejected => "REJECTED: " + result.Message,
         _ => "FAILED: " + result.Message.ToUpperInvariant(),
     };

@@ -153,7 +153,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (!HasLibrary)
             {
-                return "NO LIBRARY. OPEN SETUP.";
+                return "NO LIBRARY";
             }
 
             if (IsScanning && !_hasScanned)
@@ -168,11 +168,12 @@ public sealed partial class MainViewModel : ObservableObject
 
             if (_report.WithGaps.Count == 0)
             {
-                return "NO GAPS FOUND";
+                return "NO GAPS";
             }
 
-            return VisibleTitles.Count == 0
-                ? "NOTHING MATCHES"
+            // The TITLES readout already counts them all; say so here only when a filter hides some.
+            return VisibleTitles.Count == 0 ? "NOTHING MATCHES"
+                : VisibleTitles.Count == _report.WithGaps.Count ? ""
                 : $"{VisibleTitles.Count} OF {_report.WithGaps.Count} TITLES";
         }
     }
@@ -207,22 +208,22 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (!HasLibrary)
             {
-                return "ADD A TV OR FILM LIBRARY IN SETUP. TELETEXT ONLY READS IT.";
+                return "ADD A LIBRARY IN SETUP";
             }
 
             if (_ffprobe is null)
             {
-                return "FFPROBE NOT FOUND. INSTALL IT WITH: WINGET INSTALL GYAN.FFMPEG";
+                return "FFPROBE MISSING: WINGET INSTALL GYAN.FFMPEG";
             }
 
             if (!_hasScanned)
             {
-                return "READING THE LIBRARY...";
+                return "SCANNING...";
             }
 
             return _report.WithGaps.Count == 0
-                ? "EVERY VIDEO HAS ENGLISH SUBTITLES."
-                : "PICK A TITLE ON THE LEFT.";
+                ? "NO GAPS"
+                : "PICK A TITLE";
         }
     }
 
@@ -338,14 +339,19 @@ public sealed partial class MainViewModel : ObservableObject
         set => SetTheme(value, chassis: "Graphite");
     }
 
-    public string FfprobeText => _ffprobe is null ? "Not found. Install it with winget install Gyan.FFmpeg, then reopen Setup." : _ffprobe;
+    /// <summary>The fix when missing. Found, the lamp says so and the path sits in the tooltip.</summary>
+    public string FfprobeText => _ffprobe is null ? "winget install Gyan.FFmpeg" : "";
+
+    public string FfprobeTip => _ffprobe ?? "Not found";
 
     public LampState FfprobeLamp => _ffprobe is null ? LampState.Active : LampState.Ok;
 
     public string FfprobeWord => _ffprobe is null ? "MISSING" : "FOUND";
 
     /// <summary>alass is optional: without it Teletext writes subtitles with the timing they came with.</summary>
-    public string AlassText => _alass ?? "Optional timing check. Put alass-cli.exe (github.com/kaegi/alass) on PATH.";
+    public string AlassText => _alass is null ? "Optional · github.com/kaegi/alass" : "";
+
+    public string AlassTip => _alass ?? "Put alass-cli.exe on PATH to check subtitle timing";
 
     public LampState AlassLamp => _alass is null ? LampState.Off : LampState.Ok;
 
@@ -527,7 +533,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _ffprobe = _services.FindFfprobe(_settings);
         _alass = _services.FindAlass(_settings);
-        Raise(nameof(AlassText), nameof(AlassLamp), nameof(AlassWord), nameof(FfprobeText), nameof(FfprobeLamp), nameof(FfprobeWord), nameof(StatusWord), nameof(StatusLamp), nameof(StatusBlink), nameof(PageMessage));
+        Raise(nameof(AlassText), nameof(AlassTip), nameof(AlassLamp), nameof(AlassWord), nameof(FfprobeTip), nameof(FfprobeText), nameof(FfprobeLamp), nameof(FfprobeWord), nameof(StatusWord), nameof(StatusLamp), nameof(StatusBlink), nameof(PageMessage));
         ScanCommand.Refresh();
     }
 

@@ -92,7 +92,7 @@ public sealed class GapRowViewModel(VideoCoverage video)
 
             if (Video.HasStray)
             {
-                parts.Add("STRAY SRT NEARBY");
+                parts.Add("STRAY SRT");
             }
 
             return string.Join(" · ", parts);

@@ -378,10 +378,10 @@
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Back" Height="28" VerticalAlignment="Top"
                                                         Command="{Binding DataContext.BackCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        AutomationProperties.Name="Back to the title page" ToolTip="Back to the title page (Esc)" />
+                                                        AutomationProperties.Name="Back to the title page" ToolTip="Esc" />
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Skip" Height="28" VerticalAlignment="Top" Margin="0,0,8,0"
                                                         Command="{Binding DataContext.SkipCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        AutomationProperties.Name="Skip this video" ToolTip="Want no subtitles for this one" />
+                                                        AutomationProperties.Name="Skip this video" ToolTip="No subtitles wanted" />
                                                 <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
                                                            Text="{Binding TitleName}" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
@@ -389,7 +389,7 @@
                                             <TextBlock Style="{StaticResource Pixel}" Opacity="0.8" Margin="0,8,0,0" Text="{Binding ReleaseLine}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Style="{StaticResource Pixel}" Opacity="0.65" Text="{Binding IdLine}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Style="{StaticResource Pixel}" Margin="0,8,0,0" Text="{Binding StrayLine}" TextTrimming="CharacterEllipsis"
-                                                       Visibility="{Binding HasStray, Converter={StaticResource Visible}}" ToolTip="Rename it to the Plex name with the Rename key" />
+                                                       Visibility="{Binding HasStray, Converter={StaticResource Visible}}" ToolTip="Rename gives it the Plex name" />
                                             <Border Height="2" Background="{DynamicResource SR.PhosphorDim}" Margin="0,10,0,8" />
                                         </StackPanel>
                                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Pixel}" Margin="0,8,0,0" Text="{Binding Status}"
@@ -500,14 +500,14 @@
                                 </DockPanel>
                             </ContentControl>
                             <ContentControl Grid.Column="2" Style="{StaticResource SR.Readout}" Padding="12,6" AutomationProperties.Name="Picks waiting in the queue"
-                                            ToolTip="Picks waiting for tomorrow's downloads">
+                                            ToolTip="Picks waiting for downloads">
                                 <DockPanel>
                                     <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Queue" Margin="0,4,0,0" />
                                     <sr:SevenSegmentDisplay Text="{Binding QueueDigits}" DigitHeight="24" Spacing="2" Glow="True" HorizontalAlignment="Left" />
                                 </DockPanel>
                             </ContentControl>
                             <ContentControl Grid.Column="4" Style="{StaticResource SR.Readout}" Padding="12,6" AutomationProperties.Name="Match score of the chosen candidate"
-                                            ToolTip="The chosen candidate's match score, out of 100">
+                                            ToolTip="Match score, out of 100">
                                 <DockPanel>
                                     <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Match" Margin="0,4,0,0" />
                                     <sr:SevenSegmentDisplay Text="{Binding MatchDigits}" DigitHeight="24" Spacing="2" Glow="True" HorizontalAlignment="Left" />
@@ -557,16 +557,16 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <sr:PianoKey Style="{StaticResource TallKey}" Label="Scan" Icon="{StaticResource ScanIcon}" Command="{Binding ScanCommand}"
-                                         AutomationProperties.Name="Scan the library" ToolTip="Scan every library again" />
+                                         AutomationProperties.Name="Scan the library" ToolTip="Scan every library" />
                             <sr:PianoKey Grid.Column="2" Style="{StaticResource TallKey}" Label="Rescan" Icon="{StaticResource RescanIcon}"
                                          Command="{Binding RescanTitleCommand}" AutomationProperties.Name="Rescan this title"
-                                         ToolTip="Read the title on the page again" />
+                                         ToolTip="Rescan this title" />
                             <sr:PianoKey Grid.Column="4" Style="{StaticResource TallKey}" Label="Batch" Icon="{StaticResource BatchIcon}"
                                          Command="{Binding BatchCommand}" AutomationProperties.Name="Fill this title's gaps"
-                                         ToolTip="Rename strays, then fetch every pick that scores 80 or more. The rest stay for you" />
+                                         ToolTip="Fetch every gap scoring 80+" />
                             <sr:PianoKey Grid.Column="6" Style="{StaticResource TallKey}" Label="Folder" Icon="{StaticResource FolderIcon}"
                                          Command="{Binding OpenTitleFolderCommand}" AutomationProperties.Name="Open the title's folder"
-                                         ToolTip="Open the title's folder in Explorer" />
+                                         ToolTip="Open in Explorer" />
                         </Grid>
 
                         <Grid Grid.Row="12">
@@ -578,10 +578,10 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <sr:PianoKey Style="{StaticResource TallKey}" Label="Fetch" Icon="{StaticResource FetchIcon}" Command="{Binding FetchCommand}"
-                                         AutomationProperties.Name="Fetch the chosen subtitle" ToolTip="Download the chosen subtitle and put it beside the video (Enter)" />
+                                         AutomationProperties.Name="Fetch the chosen subtitle" ToolTip="Enter" />
                             <sr:PianoKey Grid.Column="2" Style="{StaticResource TallKey}" Label="Rename" Icon="{StaticResource RenameIcon}"
                                          Command="{Binding RenameStrayCommand}" AutomationProperties.Name="Rename the stray subtitle"
-                                         ToolTip="Rename the stray SRT to the name Plex reads. Costs no download" />
+                                         ToolTip="Give the stray SRT its Plex name" />
                             <sr:PianoKey Grid.Column="4" Style="{StaticResource TallKey}" Label="Undo" Icon="{StaticResource UndoIcon}" IsRecord="True"
                                          Command="{Binding UndoCommand}" AutomationProperties.Name="Undo Teletext's last change" ToolTip="{Binding UndoText}"
                                          ToolTipService.ShowOnDisabled="True" />
@@ -608,8 +608,6 @@
                         </DockPanel>
 
                         <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Libraries" Margin="0,20,0,8" />
-                        <TextBlock Style="{StaticResource SR.Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                   Text="Teletext reads these folders and changes nothing in them. Mark a library as anime to list its gaps first." />
                         <ItemsControl ItemsSource="{Binding Libraries}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type vm:LibraryRowViewModel}">
@@ -625,7 +623,8 @@
                                                    FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="14"
                                                    Foreground="{DynamicResource SR.Ink}" ToolTip="{Binding Path}" Margin="8,0,12,0" />
                                         <ToggleButton Grid.Column="2" Style="{StaticResource SR.ToggleSwitch}" Content="Anime" VerticalAlignment="Center"
-                                                      IsChecked="{Binding IsAnime}" Margin="0,0,14,0" AutomationProperties.Name="Holds anime" />
+                                                      IsChecked="{Binding IsAnime}" Margin="0,0,14,0" AutomationProperties.Name="Holds anime"
+                                                      ToolTip="Anime gaps list first" />
                                         <Button Grid.Column="3" Style="{StaticResource TextKey}" Content="Remove" Height="28" Command="{Binding RemoveCommand}"
                                                 AutomationProperties.Name="Remove this library" />
                                     </Grid>
@@ -651,18 +650,18 @@
 
                             <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
                             <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,8">
-                                <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding FfprobeWord}" State="{Binding FfprobeLamp}"
+                                <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding FfprobeWord}" State="{Binding FfprobeLamp}" ToolTip="{Binding FfprobeTip}"
                                          VerticalAlignment="Center" />
                                 <TextBlock Style="{StaticResource SR.Text.Caption}" Margin="14,0,0,0" Text="{Binding FfprobeText}" TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center" ToolTip="{Binding FfprobeText}" />
+                                           VerticalAlignment="Center" />
                             </DockPanel>
 
                             <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="alass" VerticalAlignment="Center" />
                             <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,8">
-                                <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding AlassWord}" State="{Binding AlassLamp}"
+                                <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding AlassWord}" State="{Binding AlassLamp}" ToolTip="{Binding AlassTip}"
                                          VerticalAlignment="Center" />
                                 <TextBlock Style="{StaticResource SR.Text.Caption}" Margin="14,0,0,0" Text="{Binding AlassText}" TextTrimming="CharacterEllipsis"
-                                           VerticalAlignment="Center" ToolTip="{Binding AlassText}" />
+                                           VerticalAlignment="Center" />
                             </DockPanel>
 
                             <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
@@ -679,22 +678,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Services" Margin="0,22,0,8" />
-                        <TextBlock Style="{StaticResource SR.Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Keys stay on this PC, sealed to your Windows account. Searches are free; each OpenSubtitles download counts against the daily limit. Leave a row empty to skip it." />
-                        <ItemsControl ItemsSource="{Binding ServiceLamps}" Focusable="False" Margin="0,0,0,8">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:ServiceLampViewModel}">
-                                    <sr:Lamp Style="{StaticResource PanelLamp}" Content="{Binding Word}" State="{Binding Lamp}" Blink="{Binding Blink}"
-                                             ToolTip="{Binding Detail}" Margin="0,0,18,0" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Services" Margin="0,22,0,6" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="130" />
@@ -713,7 +697,8 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="OpenSubs" VerticalAlignment="Center" />
+                            <sr:Lamp Grid.Row="0" Style="{StaticResource PanelLamp}" Content="OPENSUBS" State="{Binding ServiceLamps[0].Lamp}" Blink="{Binding ServiceLamps[0].Blink}"
+                                     ToolTip="{Binding ServiceLamps[0].Detail}" VerticalAlignment="Center" />
                             <Grid Grid.Row="0" Grid.Column="1" Margin="0,5" ToolTip="API key">
                                 <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding OpenSubtitlesApiKey, Converter={StaticResource Empty}}" />
@@ -726,17 +711,19 @@
                                 <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesPassword, Mode=TwoWay}" AutomationProperties.Name="Password" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Password" Visibility="{Binding OpenSubtitlesPassword, Converter={StaticResource Empty}}" />
                             </Grid>
-                            <Grid Grid.Row="0" Grid.Column="7" Margin="0,5" ToolTip="OpenSubtitles downloads a day: 20 free, 1000 VIP">
+                            <Grid Grid.Row="0" Grid.Column="7" Margin="0,5" ToolTip="Downloads a day: 20 free, 1000 VIP">
                                 <TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesDailyLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="OpenSubtitles downloads a day" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Limit" Visibility="{Binding OpenSubtitlesDailyLimit, Converter={StaticResource Empty}}" />
                             </Grid>
-                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="SubDL" VerticalAlignment="Center" />
+                            <sr:Lamp Grid.Row="1" Style="{StaticResource PanelLamp}" Content="SUBDL" State="{Binding ServiceLamps[1].Lamp}" Blink="{Binding ServiceLamps[1].Blink}"
+                                     ToolTip="{Binding ServiceLamps[1].Detail}" VerticalAlignment="Center" />
                             <Grid Grid.Row="1" Grid.Column="1" Margin="0,5" ToolTip="API key">
                                 <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SubDlApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SubDlApiKey, Converter={StaticResource Empty}}" />
                             </Grid>
-                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Plex" VerticalAlignment="Center" />
-                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://plex.local:32400">
+                            <sr:Lamp Grid.Row="2" Style="{StaticResource PanelLamp}" Content="PLEX" State="{Binding ServiceLamps[2].Lamp}" Blink="{Binding ServiceLamps[2].Blink}"
+                                     ToolTip="{Binding ServiceLamps[2].Detail}" VerticalAlignment="Center" />
+                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,5" ToolTip="http://plex.local:32400">
                                 <TextBox Style="{StaticResource CardText}" Text="{Binding PlexUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://plex.local:32400" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding PlexUrl, Converter={StaticResource Empty}}" />
                             </Grid>
@@ -744,8 +731,9 @@
                                 <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding PlexToken, Mode=TwoWay}" AutomationProperties.Name="Token" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Token" Visibility="{Binding PlexToken, Converter={StaticResource Empty}}" />
                             </Grid>
-                            <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Sonarr" VerticalAlignment="Center" />
-                            <Grid Grid.Row="3" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://sonarr.local:8989">
+                            <sr:Lamp Grid.Row="3" Style="{StaticResource PanelLamp}" Content="SONARR" State="{Binding ServiceLamps[3].Lamp}" Blink="{Binding ServiceLamps[3].Blink}"
+                                     ToolTip="{Binding ServiceLamps[3].Detail}" VerticalAlignment="Center" />
+                            <Grid Grid.Row="3" Grid.Column="1" Margin="0,5" ToolTip="http://sonarr.local:8989">
                                 <TextBox Style="{StaticResource CardText}" Text="{Binding SonarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://sonarr.local:8989" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding SonarrUrl, Converter={StaticResource Empty}}" />
                             </Grid>
@@ -753,8 +741,9 @@
                                 <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SonarrApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SonarrApiKey, Converter={StaticResource Empty}}" />
                             </Grid>
-                            <sr:TrackedText Grid.Row="4" Style="{StaticResource SR.Silk}" Text="Radarr" VerticalAlignment="Center" />
-                            <Grid Grid.Row="4" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://radarr.local:7878">
+                            <sr:Lamp Grid.Row="4" Style="{StaticResource PanelLamp}" Content="RADARR" State="{Binding ServiceLamps[4].Lamp}" Blink="{Binding ServiceLamps[4].Blink}"
+                                     ToolTip="{Binding ServiceLamps[4].Detail}" VerticalAlignment="Center" />
+                            <Grid Grid.Row="4" Grid.Column="1" Margin="0,5" ToolTip="http://radarr.local:7878">
                                 <TextBox Style="{StaticResource CardText}" Text="{Binding RadarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://radarr.local:7878" />
                                 <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding RadarrUrl, Converter={StaticResource Empty}}" />
                             </Grid>
