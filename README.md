@@ -7,7 +7,7 @@ Status: v0.1 in progress. The deck scans your libraries and lists every video wi
 ## What it will do
 
 - Scan your TV, film and anime folders and read each video's subtitle tracks, embedded and sidecar.
-- List only what has a gap: no English track, image-only tracks (PGS, VobSub), signs-only anime tracks, or English only as ASS. 4K HDR films are skipped by default.
+- List only what has a gap: no English track, image-only tracks (PGS, VobSub), signs-only anime tracks, or English only as ASS.
 - Search OpenSubtitles.com and SubDL, and score each candidate against your file: hash, release group, WEB or Blu-ray source, frame rate and running time.
 - Save `<video name>.en.srt` beside the video. Teletext never changes, moves or deletes a video, never overwrites an existing subtitle, and can undo anything it wrote.
 

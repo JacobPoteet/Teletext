@@ -14,7 +14,7 @@ public class LibraryScannerTests
     private static readonly LibraryRoot Films = new(@"X:\Films", LibraryKind.Film);
     private static readonly LibraryRoot Anime = new(@"X:\Anime", LibraryKind.Tv, IsAnime: true);
 
-    private LibraryScanner Scanner(bool skipUhd = true) => new(_disk, _probe, _cache, new ScanOptions(skipUhd));
+    private LibraryScanner Scanner() => new(_disk, _probe, _cache);
 
     private void Video(string path, MediaInfo? info)
     {
@@ -80,18 +80,16 @@ public class LibraryScannerTests
     }
 
     [Fact]
-    public async Task UHD_HDR_films_are_skipped_unless_turned_off()
+    public async Task UHD_HDR_films_are_scanned_like_any_other()
     {
         Video(@"X:\Films\Big Film (2020)\Big Film (2020) - 2160p.mkv", Probes.Plain(width: 3840, height: 1600, transfer: "smpte2084"));
         Video(@"X:\Films\Big Film (2020)\Big Film (2020) - 1080p.mkv", Probes.Plain());
 
-        var skipped = await Scanner().ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
-        var kept = await Scanner(skipUhd: false).ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
+        var title = await Scanner().ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
 
-        Assert.Equal(1, skipped.GapCount);
-        Assert.Equal(1, skipped.SkippedCount);
-        Assert.Equal("film:Big Film (2020)", skipped.Key);
-        Assert.Equal(2, kept.GapCount);
+        Assert.Equal("film:Big Film (2020)", title.Key);
+        Assert.Equal(["1080p", "2160p"], title.Videos.Select(v => v.Code).Order());
+        Assert.Equal(2, title.GapCount);
     }
 
     [Fact]
@@ -205,5 +203,5 @@ public class LibraryReportTests
         LibraryKind.Tv,
         false,
         Enumerable.Range(1, Math.Max(gaps, 1)).Select(i => new VideoCoverage(
-            $@"X:\TV\{name}\{i}.mkv", 1, i, $"S01E{i:00}", "", gaps == 0 ? Verdict.Covered : Verdict.Missing, [], "en", SkipReason.None)).ToList());
+            $@"X:\TV\{name}\{i}.mkv", 1, i, $"S01E{i:00}", "", gaps == 0 ? Verdict.Covered : Verdict.Missing, [], "en")).ToList());
 }

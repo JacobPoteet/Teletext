@@ -49,7 +49,7 @@ internal static class KindWords
 }
 
 /// <summary>One block on the season map: lit when the video needs subtitles.</summary>
-public sealed record CellViewModel(string Code, bool IsGap, bool IsSkipped, string Detail);
+public sealed record CellViewModel(string Code, bool IsGap, string Detail);
 
 /// <summary>A row of the season map: <c>S01</c> and one block per episode.</summary>
 public sealed record SeasonStripViewModel(string Label, IReadOnlyList<CellViewModel> Cells, string Count);
@@ -140,15 +140,7 @@ public sealed class TitlePageViewModel : ObservableObject
 
     public IReadOnlyList<GapRowViewModel> Gaps { get; }
 
-    public string Summary
-    {
-        get
-        {
-            var counted = Title.Videos.Count - Title.SkippedCount;
-            var line = $"{Title.GapCount} OF {counted} NEED SUBTITLES";
-            return Title.SkippedCount > 0 ? line + $" · {Title.SkippedCount} 4K HDR SKIPPED" : line;
-        }
-    }
+    public string Summary => $"{Title.GapCount} OF {Title.Videos.Count} NEED SUBTITLES";
 
     private static List<SeasonStripViewModel> BuildStrips(TitleCoverage title)
     {
@@ -169,8 +161,7 @@ public sealed class TitlePageViewModel : ObservableObject
         var cells = videos.Select(v => new CellViewModel(
             v.Code,
             v.IsGap,
-            v.Skip != SkipReason.None,
-            v.Skip != SkipReason.None ? $"{v.Code}: 4K HDR, skipped" : $"{v.Code}: {Coverage.Word(v.Verdict).ToLowerInvariant()}")).ToList();
+            $"{v.Code}: {Coverage.Word(v.Verdict).ToLowerInvariant()}")).ToList();
         var gaps = cells.Count(c => c.IsGap);
         return new SeasonStripViewModel(label, cells, string.Create(CultureInfo.InvariantCulture, $"{gaps}/{cells.Count}"));
     }

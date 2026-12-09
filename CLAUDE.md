@@ -69,7 +69,7 @@ one phosphor too: Jacob chose that over broadcast teletext's seven colours.
    On-screen captures of WPF windows can come out white, so render off-screen to a
    `RenderTargetBitmap` as ShrinkRay's `CLAUDE.md` describes.
 4. For scanner or verdict changes, scan a copied test library in `scratch\` that holds sidecars,
-   embedded SRT, ASS, PGS, signs-only tracks and a 4K HDR clip, and check every verdict.
+   embedded SRT, ASS, PGS, signs-only tracks and a 2160p HDR clip, and check every verdict.
    `sh tools/make-test-library.sh` (Git Bash, needs ffmpeg) builds one in `scratch\test-library`.
    It has every case but PGS, which ffmpeg cannot encode; use a real Blu-ray rip copy for that.
 5. For provider changes, run against the live API by hand with Jacob's key from local settings,

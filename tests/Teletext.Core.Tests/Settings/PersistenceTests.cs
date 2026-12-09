@@ -23,7 +23,6 @@ public sealed class PersistenceTests : IDisposable
         var settings = new TeletextSettings
         {
             Libraries = [new LibraryRoot(@"X:\TV", LibraryKind.Tv), new LibraryRoot(@"X:\Anime", LibraryKind.Tv, IsAnime: true)],
-            SkipUhdHdrFilms = false,
             Phosphor = "Green",
         };
 
@@ -31,7 +30,6 @@ public sealed class PersistenceTests : IDisposable
         var loaded = store.Load();
 
         Assert.Equal(settings.Libraries, loaded.Libraries);
-        Assert.False(loaded.SkipUhdHdrFilms);
         Assert.Equal("Green", loaded.Phosphor);
     }
 
@@ -39,7 +37,7 @@ public sealed class PersistenceTests : IDisposable
     public void Missing_or_corrupt_settings_give_defaults()
     {
         var path = Path.Combine(_folder, "settings.json");
-        Assert.True(new SettingsStore(path).Load().SkipUhdHdrFilms);
+        Assert.Equal("Amber", new SettingsStore(path).Load().Phosphor);
 
         Directory.CreateDirectory(_folder);
         File.WriteAllText(path, "{ not json");

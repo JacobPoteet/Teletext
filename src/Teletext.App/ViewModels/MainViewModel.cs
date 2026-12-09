@@ -254,15 +254,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Videos that need subtitles, on four digits.</summary>
     public string GapDigits => Digits(_report.GapCount, 4);
 
-    /// <summary>The share of counted videos (4K HDR skips left out) that have English subtitles.</summary>
-    public string CoveredDigits
-    {
-        get
-        {
-            var counted = _report.VideoCount - _report.SkippedCount;
-            return counted == 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / counted), 3);
-        }
-    }
+    /// <summary>The share of videos that have English subtitles.</summary>
+    public string CoveredDigits =>
+        _report.VideoCount == 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / _report.VideoCount), 3);
 
     public string TitleDigits => Digits(_report.WithGaps.Count, 3);
 
@@ -274,8 +268,6 @@ public sealed class MainViewModel : ObservableObject
         Kind(Verdict.Unknown, "A subtitle track with no language tag. It may be English"),
         Kind(Verdict.ImageOnly, "English only as PGS or VobSub pictures, which Plex burns in"),
         Kind(Verdict.AssOnly, "English only as styled ASS. Teletext adds an SRT beside it and keeps the ASS"),
-        new("4K HDR SKIPPED", Digits(_report.SkippedCount, 3), _report.SkippedCount > 0 ? LampState.Ok : LampState.Off,
-            "2160p HDR films, left out by the switch in Setup"),
     ];
 
     /// <summary>The header lamp's word.</summary>
@@ -296,20 +288,6 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _isSetupOpen;
         private set => Set(ref _isSetupOpen, value);
-    }
-
-    public bool SkipUhdHdrFilms
-    {
-        get => _settings.SkipUhdHdrFilms;
-        set
-        {
-            if (value != _settings.SkipUhdHdrFilms)
-            {
-                _settings = _settings with { SkipUhdHdrFilms = value };
-                _settingsDirty = true;
-                Raise();
-            }
-        }
     }
 
     public bool IsAmber

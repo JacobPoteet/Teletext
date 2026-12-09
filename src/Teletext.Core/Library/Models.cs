@@ -11,14 +11,6 @@ public enum LibraryKind
 /// <summary>A library folder from settings: a TV or film root, and whether it holds anime.</summary>
 public sealed record LibraryRoot(string Path, LibraryKind Kind, bool IsAnime = false);
 
-public enum SkipReason
-{
-    None,
-
-    /// <summary>A 2160p HDR film. Those rips come with subtitles, so the deck leaves them out.</summary>
-    UhdHdr,
-}
-
 /// <summary>One video and what its subtitles cover.</summary>
 /// <param name="Code">An episode's <c>S01E03</c>, or a film version's picture size such as <c>1080p</c>.</param>
 /// <param name="AudioLanguage">The main audio's language code, or <c>und</c>.</param>
@@ -32,11 +24,10 @@ public sealed record VideoCoverage(
     Verdict Verdict,
     IReadOnlyList<SubtitleTrack> Tracks,
     string AudioLanguage,
-    SkipReason Skip,
     string ProbeError = "")
 {
     /// <summary>True when the video needs subtitles and the deck should list it.</summary>
-    public bool IsGap => Skip == SkipReason.None && Verdict != Verdict.Covered;
+    public bool IsGap => Verdict != Verdict.Covered;
 
     /// <summary>True when the main audio is in a known language other than English, as with most anime.</summary>
     public bool HasForeignAudio => AudioLanguage != Language.Undetermined && AudioLanguage != Language.English;
@@ -63,9 +54,7 @@ public sealed record TitleCoverage(string Key, string Name, string Location, Lib
 
     public int GapCount => Videos.Count(v => v.IsGap);
 
-    public int SkippedCount => Videos.Count(v => v.Skip != SkipReason.None);
-
-    public int Count(Verdict verdict) => Videos.Count(v => v.Skip == SkipReason.None && v.Verdict == verdict);
+    public int Count(Verdict verdict) => Videos.Count(v => v.Verdict == verdict);
 
     /// <summary>The most urgent gap's <see cref="VideoCoverage.Urgency"/>, or past every gap when there is none.</summary>
     public int Urgency => Gaps.Select(v => v.Urgency).DefaultIfEmpty(int.MaxValue).Min();
@@ -89,8 +78,6 @@ public sealed record LibraryReport(IReadOnlyList<TitleCoverage> Titles)
     public int VideoCount => Titles.Sum(t => t.Videos.Count);
 
     public int GapCount => Titles.Sum(t => t.GapCount);
-
-    public int SkippedCount => Titles.Sum(t => t.SkippedCount);
 
     public int CoveredCount => Titles.Sum(t => t.Count(Verdict.Covered));
 

@@ -176,8 +176,7 @@ public class MainViewModelTests
             "",
             v,
             v == Verdict.AssOnly ? [new SubtitleTrack(TrackSource.Embedded, "en", TrackFormat.Text, TrackRole.Full, "ass", "")] : [],
-            anime ? "ja" : "en",
-            SkipReason.None)).ToList());
+            anime ? "ja" : "en")).ToList());
 }
 
 internal sealed class FakeServices : IDeckServices

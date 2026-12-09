@@ -9,9 +9,6 @@ public sealed record TeletextSettings
 {
     public IReadOnlyList<LibraryRoot> Libraries { get; init; } = [];
 
-    /// <summary>Leave 2160p HDR films out of the gaps. Those rips tend to carry subtitles.</summary>
-    public bool SkipUhdHdrFilms { get; init; } = true;
-
     /// <summary>A full path, or a bare name looked up on PATH and in winget's links folder.</summary>
     public string FfprobePath { get; init; } = "ffprobe";
 
@@ -21,7 +18,7 @@ public sealed record TeletextSettings
     /// <summary>The theme's chassis: Beige or Graphite.</summary>
     public string Chassis { get; init; } = "Beige";
 
-    public ScanOptions ScanOptions => new(SkipUhdHdrFilms);
+    public ScanOptions ScanOptions => new();
 }
 
 /// <summary>Reads and writes <c>settings.json</c> in the data folder.</summary>

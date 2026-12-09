@@ -128,16 +128,11 @@
                 <Grid Width="14" Height="14" Margin="0,0,4,4" ToolTip="{Binding Detail}" Background="Transparent">
                     <Rectangle x:Name="Block" Fill="{DynamicResource SR.Phosphor}" Visibility="Collapsed" />
                     <Rectangle x:Name="Frame" Stroke="{DynamicResource SR.PhosphorDim}" StrokeThickness="2" />
-                    <Rectangle x:Name="Dot" Width="4" Height="4" Fill="{DynamicResource SR.PhosphorDim}" Visibility="Collapsed" />
                 </Grid>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsGap}" Value="True">
                         <Setter TargetName="Block" Property="Visibility" Value="Visible" />
                         <Setter TargetName="Frame" Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsSkipped}" Value="True">
-                        <Setter TargetName="Frame" Property="Visibility" Value="Collapsed" />
-                        <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -500,31 +495,25 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Films" VerticalAlignment="Center" />
-                            <ToggleButton Grid.Column="1" Style="{StaticResource SR.ToggleSwitch}" Margin="0,6" HorizontalAlignment="Left"
-                                          Content="Skip 4K HDR films, which come with subtitles" IsChecked="{Binding SkipUhdHdrFilms}"
-                                          AutomationProperties.Name="Skip 4K HDR films" />
-
-                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
-                            <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,8">
+                            <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
+                            <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,8">
                                 <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding FfprobeWord}" State="{Binding FfprobeLamp}"
                                          VerticalAlignment="Center" />
                                 <TextBlock Style="{StaticResource SR.Text.Caption}" Margin="14,0,0,0" Text="{Binding FfprobeText}" TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center" ToolTip="{Binding FfprobeText}" />
                             </DockPanel>
 
-                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="AMBER" IsChecked="{Binding IsAmber}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="GREEN" IsChecked="{Binding IsGreen}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="ICE" IsChecked="{Binding IsIce}" />
                             </StackPanel>
 
-                            <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="BEIGE" IsChecked="{Binding IsBeige}" />
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="GRAPHITE" IsChecked="{Binding IsGraphite}" />
                             </StackPanel>
