@@ -112,12 +112,27 @@ public class SidecarsTests
 
 public class CoverageTests
 {
-    private static SubtitleTrack Track(string language, TrackRole role = TrackRole.Full, TrackFormat format = TrackFormat.Text) =>
-        new(TrackSource.Embedded, language, format, role, "subrip", "");
+    private static SubtitleTrack Track(string language, TrackRole role = TrackRole.Full, TrackFormat format = TrackFormat.Text, string codec = "subrip") =>
+        new(TrackSource.Embedded, language, format, role, codec, "");
 
     [Fact]
     public void English_text_dialogue_covers() =>
         Assert.Equal(Verdict.Covered, Coverage.Evaluate([Track("ja"), Track("en", TrackRole.Sdh)]));
+
+    [Fact]
+    public void English_ASS_alone_is_a_gap_of_its_own()
+    {
+        Assert.Equal(Verdict.AssOnly, Coverage.Evaluate([Track("en", codec: "ass")]));
+        Assert.Equal(Verdict.AssOnly, Coverage.Evaluate([Track("en", codec: "ssa"), Track("en", format: TrackFormat.Image, codec: "hdmv_pgs_subtitle")]));
+    }
+
+    [Fact]
+    public void An_SRT_beside_the_ASS_covers() =>
+        Assert.Equal(Verdict.Covered, Coverage.Evaluate([Track("en", codec: "ass"), new SubtitleTrack(TrackSource.Sidecar, "en", TrackFormat.Text, TrackRole.Full, "srt", "a.en.srt")]));
+
+    [Fact]
+    public void English_ASS_signs_alone_stay_signs_only() =>
+        Assert.Equal(Verdict.SignsOnly, Coverage.Evaluate([Track("en", TrackRole.SignsSongs, codec: "ass")]));
 
     [Fact]
     public void English_pictures_alone_are_image_only() =>

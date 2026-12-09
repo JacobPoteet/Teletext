@@ -3,8 +3,11 @@ namespace Teletext.Core.Subtitles;
 /// <summary>How well a video's subtitles cover the wanted language. Listed best first.</summary>
 public enum Verdict
 {
-    /// <summary>A text track with the dialogue in the wanted language, sidecar or embedded.</summary>
+    /// <summary>A plain text track (SRT, mov_text, WebVTT) with the dialogue in the wanted language, sidecar or embedded.</summary>
     Covered,
+
+    /// <summary>The dialogue in the wanted language only as styled ASS or SSA. Teletext adds an SRT and keeps the ASS.</summary>
+    AssOnly,
 
     /// <summary>The dialogue in the wanted language only as pictures (PGS, VobSub). Plex burns these in.</summary>
     ImageOnly,
@@ -26,9 +29,14 @@ public static class Coverage
     {
         var list = tracks.ToList();
         var wantedTracks = list.Where(t => t.Language == wanted).ToList();
-        if (wantedTracks.Any(t => t.HasDialogue && t.Format == TrackFormat.Text))
+        if (wantedTracks.Any(t => t.HasDialogue && t.Format == TrackFormat.Text && !t.IsStyled))
         {
             return Verdict.Covered;
+        }
+
+        if (wantedTracks.Any(t => t.HasDialogue && t.IsStyled))
+        {
+            return Verdict.AssOnly;
         }
 
         if (wantedTracks.Any(t => t.HasDialogue))
@@ -48,6 +56,7 @@ public static class Coverage
     public static string Word(Verdict verdict) => verdict switch
     {
         Verdict.Covered => "COVERED",
+        Verdict.AssOnly => "ASS ONLY",
         Verdict.ImageOnly => "IMAGE ONLY",
         Verdict.Unknown => "UNTAGGED",
         Verdict.SignsOnly => "SIGNS ONLY",

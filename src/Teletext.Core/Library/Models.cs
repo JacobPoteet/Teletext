@@ -41,7 +41,7 @@ public sealed record VideoCoverage(
     /// <summary>True when the main audio is in a known language other than English, as with most anime.</summary>
     public bool HasForeignAudio => AudioLanguage != Language.Undetermined && AudioLanguage != Language.English;
 
-    /// <summary>Lower sorts first: missing dialogue under foreign audio, then missing, signs only, untagged, pictures.</summary>
+    /// <summary>Lower sorts first: missing dialogue under foreign audio, then missing, signs only, untagged, pictures, ASS.</summary>
     public int Urgency => Verdict switch
     {
         Verdict.Missing when HasForeignAudio => 0,
@@ -50,7 +50,8 @@ public sealed record VideoCoverage(
         Verdict.SignsOnly => 2,
         Verdict.Unknown => 3,
         Verdict.ImageOnly => 4,
-        _ => 5,
+        Verdict.AssOnly => 5,
+        _ => 6,
     };
 }
 

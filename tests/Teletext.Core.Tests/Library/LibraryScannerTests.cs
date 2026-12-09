@@ -139,6 +139,20 @@ public class LibraryScannerTests
     }
 
     [Fact]
+    public async Task An_ASS_sidecar_still_needs_the_probe_and_lists_the_video_last()
+    {
+        Video(@"X:\TV\Mecha\Season 01\Mecha - S01E01.mkv", Probes.Plain(audio: "jpn"));
+        _disk.AddFile(@"X:\TV\Mecha\Season 01\Mecha - S01E01.en.ass", 40_000);
+
+        var title = await Scanner().ScanTitleAsync(Tv, @"X:\TV\Mecha", CancellationToken.None);
+
+        var video = Assert.Single(title.Gaps);
+        Assert.Equal(Verdict.AssOnly, video.Verdict);
+        Assert.Equal(5, video.Urgency);
+        Assert.Single(_probe.Calls);
+    }
+
+    [Fact]
     public async Task Scans_every_root_and_sorts_gaps_most_urgent_first()
     {
         Video(@"X:\TV\Alpha\Season 01\Alpha - S01E01.mkv", Probes.Plain());

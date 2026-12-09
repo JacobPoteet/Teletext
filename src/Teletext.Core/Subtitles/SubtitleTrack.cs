@@ -43,6 +43,12 @@ public sealed record SubtitleTrack(TrackSource Source, string Language, TrackFor
     /// <summary>True for a track that carries the dialogue: <see cref="TrackRole.Full"/> or <see cref="TrackRole.Sdh"/>.</summary>
     public bool HasDialogue => Role is TrackRole.Full or TrackRole.Sdh;
 
+    /// <summary>
+    /// True for styled ASS or SSA text. Plex plays it, but some clients struggle, so Teletext wants
+    /// an SRT beside it and leaves the ASS in place.
+    /// </summary>
+    public bool IsStyled => Format == TrackFormat.Text && Codec is "ass" or "ssa";
+
     // ffprobe codec names for subtitles drawn as pictures.
     private static readonly HashSet<string> ImageCodecs = new(StringComparer.OrdinalIgnoreCase)
     {
