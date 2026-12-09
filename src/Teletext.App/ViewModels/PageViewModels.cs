@@ -145,7 +145,11 @@ public sealed class TitlePageViewModel : ObservableObject
 
     public IReadOnlyList<GapRowViewModel> Gaps { get; }
 
-    public string Summary => $"{Title.GapCount} OF {Title.Videos.Count} NEED SUBTITLES";
+    public bool HasSkipped => Title.SkippedCount > 0;
+
+    public string Summary => Title.SkippedCount > 0
+        ? $"{Title.GapCount} OF {Title.Videos.Count} NEED SUBTITLES · {Title.SkippedCount} SKIPPED"
+        : $"{Title.GapCount} OF {Title.Videos.Count} NEED SUBTITLES";
 
     private static List<SeasonStripViewModel> BuildStrips(TitleCoverage title)
     {

@@ -29,7 +29,8 @@ public sealed record VideoCoverage(
     string ProbeError = "",
     IReadOnlyList<string>? Strays = null,
     double? DurationSeconds = null,
-    double? FrameRate = null)
+    double? FrameRate = null,
+    bool Skipped = false)
 {
     /// <summary><see cref="Strays"/>, never null.</summary>
     public IReadOnlyList<string> StrayFiles => Strays ?? [];
@@ -37,8 +38,8 @@ public sealed record VideoCoverage(
     /// <summary>True for a gap a stray SRT nearby may fill.</summary>
     public bool HasStray => IsGap && StrayFiles.Count > 0;
 
-    /// <summary>True when the video needs subtitles and the deck should list it.</summary>
-    public bool IsGap => Verdict != Verdict.Covered;
+    /// <summary>True when the video needs subtitles and the deck should list it. Jacob can skip one he wants none for.</summary>
+    public bool IsGap => !Skipped && Verdict != Verdict.Covered;
 
     /// <summary>True when the main audio is in a known language other than English, as with most anime.</summary>
     public bool HasForeignAudio => AudioLanguage != Language.Undetermined && AudioLanguage != Language.English;
@@ -65,7 +66,16 @@ public sealed record TitleCoverage(string Key, string Name, string Location, Lib
 
     public int GapCount => Videos.Count(v => v.IsGap);
 
-    public int Count(Verdict verdict) => Videos.Count(v => v.Verdict == verdict);
+    /// <summary>Videos with this verdict, leaving out skipped ones.</summary>
+    public int Count(Verdict verdict) => Videos.Count(v => v.Verdict == verdict && !v.Skipped);
+
+    public int SkippedCount => Videos.Count(v => v.Skipped);
+
+    /// <summary>The title with each video's <see cref="VideoCoverage.Skipped"/> set from <paramref name="skips"/>.</summary>
+    public TitleCoverage WithSkips(SkipList skips) => this with
+    {
+        Videos = Videos.Select(v => v with { Skipped = skips.Contains(v.Path) }).ToList(),
+    };
 
     /// <summary>The most urgent gap's <see cref="VideoCoverage.Urgency"/>, or past every gap when there is none.</summary>
     public int Urgency => Gaps.Select(v => v.Urgency).DefaultIfEmpty(int.MaxValue).Min();
@@ -92,7 +102,11 @@ public sealed record LibraryReport(IReadOnlyList<TitleCoverage> Titles)
 
     public int CoveredCount => Titles.Sum(t => t.Count(Verdict.Covered));
 
+    public int SkippedCount => Titles.Sum(t => t.SkippedCount);
+
     public int Count(Verdict verdict) => Titles.Sum(t => t.Count(verdict));
+
+    public LibraryReport WithSkips(SkipList skips) => new(Titles.Select(t => t.WithSkips(skips)).ToList());
 
     /// <summary>The report with one title replaced, or added when it is new.</summary>
     public LibraryReport With(TitleCoverage title)

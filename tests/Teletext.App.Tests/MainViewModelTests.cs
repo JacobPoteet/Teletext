@@ -259,6 +259,42 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task Skip_takes_a_video_off_the_gaps_and_unskip_brings_it_back()
+    {
+        var services = new FakeServices();
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+        var path = vm.Page!.Gaps[0].Video.Path;
+        vm.SelectedGap = vm.Page.Gaps[0];
+
+        vm.SkipCommand.Execute(null);
+
+        Assert.True(services.Skips.Contains(path));
+        Assert.False(vm.HasSearchPage);
+        Assert.Single(vm.Page!.Gaps);
+        Assert.Equal("1 OF 3 NEED SUBTITLES · 1 SKIPPED", vm.Page.Summary);
+        Assert.Equal("   2", vm.GapDigits);
+        Assert.True(vm.UnskipCommand.CanExecute(null));
+
+        vm.UnskipCommand.Execute(null);
+
+        Assert.Equal(2, vm.Page!.Gaps.Count);
+        Assert.Equal(0, services.Skips.Count);
+        Assert.False(vm.UnskipCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Skips_saved_earlier_apply_to_the_first_scan()
+    {
+        var services = new FakeServices();
+        services.Skips.Add(@"X:\TV\Mecha\Season 01\Mecha - S01E01.mkv");
+
+        var vm = await Started(services);
+
+        Assert.Equal(["Alpha"], vm.VisibleTitles.Select(r => r.Name));
+    }
+
+    [Fact]
     public async Task Back_returns_to_the_title_page()
     {
         var vm = await Started();
@@ -348,6 +384,10 @@ internal sealed class FakeServices : IDeckServices
     ]);
 
     public TeletextSettings LoadSettings() => Settings;
+
+    public SkipList Skips { get; } = new();
+
+    public SkipList LoadSkips() => Skips;
 
     public void SaveSettings(TeletextSettings settings) => Settings = settings;
 

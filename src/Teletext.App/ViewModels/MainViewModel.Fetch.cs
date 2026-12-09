@@ -43,6 +43,12 @@ public sealed partial class MainViewModel
     /// <summary>Fills the page's gaps without asking, as far as <see cref="SeasonBatch"/> safely can.</summary>
     public RelayCommand BatchCommand { get; private set; } = null!;
 
+    /// <summary>Marks the video on the search page as wanting no subtitles.</summary>
+    public RelayCommand SkipCommand { get; private set; } = null!;
+
+    /// <summary>Brings back every skipped video of the title on the page.</summary>
+    public RelayCommand UnskipCommand { get; private set; } = null!;
+
     // ---------- Search page ----------
 
     /// <summary>The gap picked on the page. Picking one opens its search page and searches at once, since searches are free.</summary>
@@ -348,7 +354,45 @@ public sealed partial class MainViewModel
         RenameStrayCommand = new RelayCommand(() => _ = RenameStrayAsync(), () => SearchPage is { HasStray: true } && !IsWorking);
         UndoCommand = new RelayCommand(() => _ = UndoAsync(), () => _fetcher?.LastEntry is not null && !IsWorking);
         BackCommand = new RelayCommand(CloseSearch, () => SearchPage is not null);
+        SkipCommand = new RelayCommand(Skip, () => SearchPage is not null && !IsWorking);
+        UnskipCommand = new RelayCommand(Unskip, () => Page is { Title.SkippedCount: > 0 } && !IsWorking);
         BatchCommand = new RelayCommand(() => _ = BatchAsync(), () => Page is { Title.GapCount: > 0 } && _fetcher is not null && !IsWorking && !IsScanning);
+    }
+
+    private void Skip()
+    {
+        if (SearchPage is not { } page)
+        {
+            return;
+        }
+
+        _skips.Add(page.Gap.Video.Path);
+        CloseSearch();
+        ShowSkipsChanged(page.Title.Key, "SKIPPED: " + page.Heading);
+    }
+
+    private void Unskip()
+    {
+        if (Page is not { } page)
+        {
+            return;
+        }
+
+        var count = _skips.RemoveUnder(page.Title.Location);
+        ShowSkipsChanged(page.Title.Key, string.Create(CultureInfo.InvariantCulture, $"UNSKIPPED {count}"));
+    }
+
+    // Re-marks the report and redraws the page, keeping the same title in view.
+    private void ShowSkipsChanged(string titleKey, string line)
+    {
+        ShowReport(_report);
+        if (_report.Titles.FirstOrDefault(t => t.Key == titleKey) is { } title)
+        {
+            Page = new TitlePageViewModel(title);
+        }
+
+        ScanLine = line;
+        RefreshFetchCommands();
     }
 
     public async Task BatchAsync()
@@ -406,6 +450,8 @@ public sealed partial class MainViewModel
         UndoCommand.Refresh();
         BackCommand.Refresh();
         BatchCommand.Refresh();
+        SkipCommand.Refresh();
+        UnskipCommand.Refresh();
     }
 
     private void RaiseCounters()
@@ -516,7 +562,7 @@ public sealed partial class MainViewModel
             ShowReport(_report.With(fresh));
             if (Page?.Title.Key == fresh.Key)
             {
-                Page = new TitlePageViewModel(fresh);
+                Page = new TitlePageViewModel(fresh.WithSkips(_skips));
             }
         }
         catch (OperationCanceledException)

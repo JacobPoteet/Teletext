@@ -38,6 +38,9 @@ public sealed class AppPaths(string dataFolder)
 
     public string Queue => Path.Combine(DataFolder, "fetch-queue.json");
 
+    /// <summary>Videos marked as wanting no subtitles.</summary>
+    public string Skips => Path.Combine(DataFolder, "skips.json");
+
     /// <summary>What each scan did and why anything went wrong.</summary>
     public string Log => Path.Combine(DataFolder, "teletext.log");
 }
@@ -46,6 +49,8 @@ public sealed class AppPaths(string dataFolder)
 public interface IDeckServices
 {
     TeletextSettings LoadSettings();
+
+    SkipList LoadSkips();
 
     void SaveSettings(TeletextSettings settings);
 
@@ -95,6 +100,8 @@ public sealed class DeckServices : IDeckServices
     }
 
     public TeletextSettings LoadSettings() => _store.Load();
+
+    public SkipList LoadSkips() => new(_paths.Skips);
 
     public void SaveSettings(TeletextSettings settings) => _store.Save(settings);
 

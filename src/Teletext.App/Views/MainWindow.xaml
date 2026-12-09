@@ -301,8 +301,13 @@
                                     <!-- P888: the title's season map and its gaps. Pick a gap to search for it -->
                                     <DockPanel Visibility="{Binding ShowTitlePage, Converter={StaticResource Visible}}">
                                         <StackPanel DockPanel.Dock="Top">
-                                            <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
-                                                       Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Unskip" Height="28" VerticalAlignment="Top"
+                                                        Command="{Binding UnskipCommand}" Visibility="{Binding Page.HasSkipped, Converter={StaticResource Visible}}"
+                                                        AutomationProperties.Name="Bring back this title's skipped videos" />
+                                                <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
+                                                           Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
                                             <TextBlock Style="{StaticResource Pixel}" Opacity="0.8" Margin="0,2,0,14" Text="{Binding Page.Summary}" />
 
                                             <!-- The season map: one block per video -->
@@ -374,6 +379,9 @@
                                                 <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Back" Height="28" VerticalAlignment="Top"
                                                         Command="{Binding DataContext.BackCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         AutomationProperties.Name="Back to the title page" ToolTip="Back to the title page (Esc)" />
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Skip" Height="28" VerticalAlignment="Top" Margin="0,0,8,0"
+                                                        Command="{Binding DataContext.SkipCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        AutomationProperties.Name="Skip this video" ToolTip="Want no subtitles for this one" />
                                                 <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
                                                            Text="{Binding TitleName}" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>

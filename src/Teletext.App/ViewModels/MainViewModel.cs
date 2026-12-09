@@ -17,6 +17,7 @@ namespace Teletext.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly IDeckServices _services;
+    private readonly SkipList _skips;
     private readonly Action<string, string> _applyTheme;
     private readonly Func<DateTime> _now;
     private TeletextSettings _settings;
@@ -43,6 +44,7 @@ public sealed partial class MainViewModel : ObservableObject
         _applyTheme = applyTheme;
         _now = now ?? (() => DateTime.Now);
         _settings = services.LoadSettings();
+        _skips = services.LoadSkips();
 
         ScanCommand = new RelayCommand(() => _ = ScanAsync(), () => !IsScanning && HasLibrary);
         RescanTitleCommand = new RelayCommand(() => _ = RescanTitleAsync(), () => !IsScanning && Page is not null);
@@ -188,6 +190,7 @@ public sealed partial class MainViewModel : ObservableObject
                 RescanTitleCommand.Refresh();
                 OpenTitleFolderCommand.Refresh();
                 BatchCommand?.Refresh();
+                UnskipCommand?.Refresh();
             }
         }
     }
@@ -262,9 +265,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Videos that need subtitles, on four digits.</summary>
     public string GapDigits => Digits(_report.GapCount, 4);
 
-    /// <summary>The share of videos that have English subtitles.</summary>
-    public string CoveredDigits =>
-        _report.VideoCount == 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / _report.VideoCount), 3);
+    /// <summary>The share of videos that have English subtitles, leaving out skipped ones.</summary>
+    public string CoveredDigits
+    {
+        get
+        {
+            var counted = _report.VideoCount - _report.SkippedCount;
+            return counted <= 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / counted), 3);
+        }
+    }
 
     public string TitleDigits => Digits(_report.WithGaps.Count, 3);
 
@@ -431,7 +440,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             var title = await _services.ScanTitleAsync(_settings, root, page.Title.Location, _cancel.Token);
             ShowReport(_report.With(title));
-            Page = new TitlePageViewModel(title);
+            Page = new TitlePageViewModel(title.WithSkips(_skips));
         }
         catch (OperationCanceledException)
         {
@@ -451,7 +460,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ShowReport(LibraryReport report)
     {
-        _report = report;
+        _report = report.WithSkips(_skips);
         RefreshList();
         Raise(
             nameof(Report), nameof(GapKinds), nameof(GapDigits), nameof(CoveredDigits), nameof(TitleDigits),
