@@ -18,11 +18,11 @@ and milestones. Read it before you add a feature.
 
 | Project | Holds |
 |---|---|
-| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, settings, catalogs (Plex, Sonarr, Radarr), providers, scoring, SRT handling, the ledger, the download budget and the queue |
+| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, settings (secrets sealed by `DpapiSecretBox`), catalogs (Plex, Sonarr, Radarr), providers, scoring, SRT handling, the ledger, the download budget and the queue |
 | `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
 | `Teletext.Gallery` | One window with every control |
 | `Teletext.LiveCheck` (`tools/`) | Console check of the live providers and catalogs with the keys in a data folder |
-| `Teletext.App` | The deck: gap list, title page (P888), search page (P889), readouts, service panel. `DpapiSecretBox` seals secrets |
+| `Teletext.App` | The deck: gap list, title page (P888), search page (P889), readouts, service panel |
 
 ## Commands
 
