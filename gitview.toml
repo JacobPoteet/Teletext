@@ -13,3 +13,13 @@ command = "dotnet test Teletext.sln -c Release"
 [[task]]
 name = "run on scratch"
 command = 'dotnet run --project src/Teletext.App -- --data scratch\data'
+
+# Live provider check (CLAUDE.md verify step 5). Enter the keys once in Setup with "enter keys",
+# then "live check" searches a real file name. Searches are free; it downloads nothing.
+[[task]]
+name = "enter keys"
+command = 'dotnet run --project src/Teletext.App -- --data scratch\live'
+
+[[task]]
+name = "live check"
+command = 'dotnet run --project tools/Teletext.LiveCheck -c Release -- --data scratch\live "Andor - S01E01 - Kassa WEBDL-2160p.mkv" "Before Sunrise (1995) [Bluray-1080p].mkv"'

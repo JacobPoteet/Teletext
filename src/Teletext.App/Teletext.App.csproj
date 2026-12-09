@@ -19,9 +19,4 @@
     <Using Include="System.IO" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- DPAPI seals provider keys and the Plex token in settings.json. -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
-  </ItemGroup>
-
 </Project>

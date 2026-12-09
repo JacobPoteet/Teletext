@@ -21,6 +21,7 @@ and milestones. Read it before you add a feature.
 | `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, settings, catalogs (Plex, Sonarr, Radarr), providers, scoring, SRT handling, the ledger, the download budget and the queue |
 | `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
 | `Teletext.Gallery` | One window with every control |
+| `Teletext.LiveCheck` (`tools/`) | Console check of the live providers and catalogs with the keys in a data folder |
 | `Teletext.App` | The deck: gap list, title page (P888), search page (P889), readouts, service panel. `DpapiSecretBox` seals secrets |
 
 ## Commands
@@ -74,8 +75,10 @@ one phosphor too: Jacob chose that over broadcast teletext's seven colours.
    It has every case but PGS, which ffmpeg cannot encode; use a real Blu-ray rip copy for that.
    It also holds stray SRTs: one loose TV stray, one `Subs\English.srt` film stray, and a
    Spanish sidecar that must not count as a stray. Rename one and Undo it to check the ledger.
-5. For provider changes, run against the live API by hand with Jacob's key from local settings,
-   and count the downloads the run spent.
+5. For provider changes, run against the live APIs with Jacob's keys. He enters them in Setup
+   with the GitView task "enter keys" (`--data scratch\live`). Then run `tools/Teletext.LiveCheck`
+   (GitView task "live check") with real library file names. It searches for free, opens no video
+   and writes nothing. `--download` fetches one subtitle to memory: say how many downloads it spent.
 
 ## Cutting a release
 

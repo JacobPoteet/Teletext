@@ -1,8 +1,6 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
 using Microsoft.Win32;
 using Teletext.Core.Diagnostics;
 using Teletext.Core.Fetching;
@@ -69,27 +67,6 @@ public interface IDeckServices
 
     /// <summary>The fetcher for the providers in <paramref name="settings"/>.</summary>
     IFetchService CreateFetcher(TeletextSettings settings);
-}
-
-/// <summary>Windows DPAPI for the current user: only Jacob's account on this PC can open the secrets.</summary>
-public sealed class DpapiSecretBox : ISecretBox
-{
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Teletext settings");
-
-    public string Seal(string plain) =>
-        Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser));
-
-    public string Open(string sealedText)
-    {
-        try
-        {
-            return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(sealedText), Entropy, DataProtectionScope.CurrentUser));
-        }
-        catch (Exception ex) when (ex is CryptographicException or FormatException)
-        {
-            return "";
-        }
-    }
 }
 
 /// <summary>The real services: ffprobe on this machine, the disk, and the probe cache in the data folder.</summary>
