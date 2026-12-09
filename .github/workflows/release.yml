@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # A change to the packaging builds the download without publishing it.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - release-notes/**
+      - tools/build-release.ps1
+      - Directory.Build.props
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          dotnet-version: 8.0.x
+
+      - name: Check the version and release notes
+        shell: pwsh
+        run: |
+          $version = "$(([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version)".Trim()
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Directory.Build.props says version '$version' but the tag is '$env:GITHUB_REF_NAME'."
+          }
+          if (-not (Test-Path "release-notes/v$version.md")) { throw "release-notes/v$version.md is missing." }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Test
+        if: github.ref_type == 'tag'
+        run: dotnet test Teletext.sln -c Release
+
+      - name: Build the zip
+        shell: pwsh
+        run: ./tools/build-release.ps1
+
+      - name: Unzip and start
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'unzipped'
+          Expand-Archive "artifacts/release/Teletext-$env:VERSION-win-x64.zip" $dir
+          $app = Start-Process "$dir\Teletext.exe" -ArgumentList '--data', "$env:RUNNER_TEMP\data", '--still' -PassThru
+          if ($app.WaitForExit(15000)) { throw "Teletext exited on its own with code $($app.ExitCode)." }
+          Stop-Process -Id $app.Id -Force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: downloads
+          path: artifacts/release/*.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: downloads
+          path: downloads
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" downloads/*
+          --verify-tag
+          --prerelease
+          --title "Teletext ${GITHUB_REF_NAME#v}"
+          --notes-file "release-notes/$GITHUB_REF_NAME.md"
