@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  # A branch builds through its pull request, merged into main. Pushes build main alone.
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a pull request cancels its older run. Each run on main gets its own group,
+# so every merged commit finishes its build.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # WPF projects (Teletext.Theme, Teletext.Gallery and their tests) need Windows.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # global.json picks the SDK that builds (9.0, latest feature band). The 8.0 install
+      # brings the runtime the net8.0 test projects run on.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: 8.0.x
+
+      - name: Check font licenses
+        shell: pwsh
+        run: |
+          # Each embedded font ships with its license beside it, named after its family.
+          $fonts = Get-ChildItem src/Teletext.Theme/Fonts -Filter *.ttf
+          $licenses = Get-ChildItem src/Teletext.Theme/Fonts -Filter *.txt | ForEach-Object { $_.BaseName.Split('-')[0] }
+          $missing = $fonts | Where-Object { $name = $_.BaseName; -not ($licenses | Where-Object { $name.StartsWith($_) }) }
+          if ($missing) { throw "Fonts without a license file: $($missing.Name -join ', ')" }
+          "Checked $($fonts.Count) fonts against $($licenses.Count) license files."
+
+      - name: Build
+        run: dotnet build Teletext.sln -c Release
+
+      - name: Test
+        run: dotnet test Teletext.sln -c Release --no-build

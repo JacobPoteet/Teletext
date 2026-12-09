@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- The release version. A release tag must match it. -->
+    <Version>0.0.0</Version>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>
