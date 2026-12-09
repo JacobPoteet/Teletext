@@ -2,7 +2,7 @@
 
 A Windows desktop app that finds the shows and films in your Plex library with no English subtitles, then fetches an SRT that matches each rip and saves it beside the video, where Plex picks it up.
 
-Status: v0.3 in progress. The deck scans your libraries, lists every video without English subtitles, and fetches or renames a subtitle for the one you pick.
+Status: v0.3.0, a pre-release. The deck scans your libraries, lists every video without English subtitles, and fetches or renames a subtitle for the one you pick.
 
 ## What it does
 
@@ -17,6 +17,16 @@ Status: v0.3 in progress. The deck scans your libraries, lists every video witho
 - Counts the 20 downloads a free OpenSubtitles account gets each day. A pick past the limit waits in a queue, and Teletext works through it the next time you open the app.
 
 Teletext never changes, moves or deletes a video and never overwrites a subtitle. Undo (Ctrl+Z) deletes what it wrote, or renames a stray back, as long as nobody edited the file since.
+
+## Install
+
+Download the zip from the [latest release](https://github.com/JacobPoteet/Teletext/releases/latest), unzip it anywhere and run `Teletext.exe`. It includes .NET. The files are unsigned, so Windows SmartScreen may ask you to confirm.
+
+Or build this checkout and install it for your user with a Start menu shortcut. Rerun it after you pull to pick up new changes. Your settings and keys stay where they are:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/install-local.ps1
+```
 
 ## Setup
 

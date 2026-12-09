@@ -37,6 +37,10 @@ dotnet run --project src/Teletext.Gallery
 dotnet run --project src/Teletext.App -- --data scratch\data
 ```
 
+`tools/install-local.ps1` (GitView task "install") publishes this checkout to
+`%LOCALAPPDATA%\Programs\Teletext` with a Start menu shortcut. It refuses while Teletext runs and
+never touches the data folder.
+
 The app takes `--data <folder>` for its settings, probe cache, log, ledger, download budget and
 fetch queue (default `%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
 when you run it, so Jacob's settings stay untouched.
