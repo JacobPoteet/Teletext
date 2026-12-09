@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Teletext.App</RootNamespace>
+    <AssemblyName>Teletext</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Teletext.Core\Teletext.Core.csproj" />
+    <ProjectReference Include="..\Teletext.Theme\Teletext.Theme.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Teletext.App.Tests" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+</Project>

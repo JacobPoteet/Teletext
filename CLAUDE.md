@@ -18,10 +18,10 @@ and milestones. Read it before you add a feature.
 
 | Project | Holds |
 |---|---|
-| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, providers, scoring, SRT handling, ledger. Not created yet |
+| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing and settings. Providers, scoring, SRT handling and the ledger join in v0.2 |
 | `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
 | `Teletext.Gallery` | One window with every control |
-| `Teletext.App` | The deck. Not created yet |
+| `Teletext.App` | The deck: gap list, teletext page, readouts, service panel |
 
 ## Commands
 
@@ -32,7 +32,12 @@ runtime, so install both.
 dotnet build Teletext.sln -c Release
 dotnet test Teletext.sln -c Release
 dotnet run --project src/Teletext.Gallery
+dotnet run --project src/Teletext.App -- --data scratch\data
 ```
+
+The app takes `--data <folder>` for its settings, probe cache and log (default
+`%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
+when you run it, so Jacob's settings stay untouched.
 
 The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `--still`.
 `Directory.Build.props` turns warnings into errors and holds `<Version>`, the only version file.
@@ -53,8 +58,8 @@ The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `
 
 Theme house rules carry over from ShrinkRay: phosphor is the only light, pair every lamp with a
 word, scientifica at exactly 22 px, and only parts that move on real hardware animate. Signal red
-marks only actions that delete, which in Teletext means Undo. The wiki's Spec note lists the
-open question on teletext page colours; settle it before breaking the one-phosphor rule.
+marks only actions that delete, which in Teletext means Undo. The teletext page keeps to the
+one phosphor too: Jacob chose that over broadcast teletext's seven colours.
 
 ## Verify a change
 
@@ -65,6 +70,8 @@ open question on teletext page colours; settle it before breaking the one-phosph
    `RenderTargetBitmap` as ShrinkRay's `CLAUDE.md` describes.
 4. For scanner or verdict changes, scan a copied test library in `scratch\` that holds sidecars,
    embedded SRT, ASS, PGS, signs-only tracks and a 4K HDR clip, and check every verdict.
+   `sh tools/make-test-library.sh` (Git Bash, needs ffmpeg) builds one in `scratch\test-library`.
+   It has every case but PGS, which ffmpeg cannot encode; use a real Blu-ray rip copy for that.
 5. For provider changes, run against the live API by hand with Jacob's key from local settings,
    and count the downloads the run spent.
 
