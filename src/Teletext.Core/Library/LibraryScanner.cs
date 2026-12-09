@@ -137,8 +137,7 @@ public sealed class LibraryScanner
         await Parallel.ForEachAsync(Enumerable.Range(0, videos.Count), options, async (i, token) =>
         {
             var path = videos[i];
-            var siblings = folders.TryGetValue(Path.GetDirectoryName(path) ?? "", out var files) ? files : [];
-            read[i] = await ReadAsync(root.Kind, path, siblings, token).ConfigureAwait(false);
+            read[i] = await ReadAsync(root.Kind, path, folders, token).ConfigureAwait(false);
         }).ConfigureAwait(false);
 
         var list = read.OfType<VideoCoverage>()
@@ -178,8 +177,9 @@ public sealed class LibraryScanner
         }
     }
 
-    private async Task<VideoCoverage?> ReadAsync(LibraryKind kind, string path, IReadOnlyList<string> siblings, CancellationToken cancellationToken)
+    private async Task<VideoCoverage?> ReadAsync(LibraryKind kind, string path, IReadOnlyDictionary<string, IReadOnlyList<string>> folders, CancellationToken cancellationToken)
     {
+        var siblings = folders.TryGetValue(Path.GetDirectoryName(path) ?? "", out var files) ? files : [];
         if (_disk.Stamp(path) is not { } stamp)
         {
             return null;
@@ -232,7 +232,8 @@ public sealed class LibraryScanner
             title = name.Title;
         }
 
-        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, error);
+        var strays = verdict == Verdict.Covered ? [] : Strays.For(path, kind, folders);
+        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, error, strays, cached?.DurationSeconds);
     }
 
     private async Task<CachedProbe> ProbeAsync(string path, FileStamp stamp, CancellationToken cancellationToken)

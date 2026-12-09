@@ -15,6 +15,8 @@ public sealed record LibraryRoot(string Path, LibraryKind Kind, bool IsAnime = f
 /// <param name="Code">An episode's <c>S01E03</c>, or a film version's picture size such as <c>1080p</c>.</param>
 /// <param name="AudioLanguage">The main audio's language code, or <c>und</c>.</param>
 /// <param name="ProbeError">Why ffprobe could not read the file, or empty.</param>
+/// <param name="DurationSeconds">The running time from ffprobe, or null when the video was not probed.</param>
+/// <param name="Strays">SRT files nearby that Plex ignores, which Teletext can rename to the Plex name. Likeliest first.</param>
 public sealed record VideoCoverage(
     string Path,
     int Season,
@@ -24,8 +26,16 @@ public sealed record VideoCoverage(
     Verdict Verdict,
     IReadOnlyList<SubtitleTrack> Tracks,
     string AudioLanguage,
-    string ProbeError = "")
+    string ProbeError = "",
+    IReadOnlyList<string>? Strays = null,
+    double? DurationSeconds = null)
 {
+    /// <summary><see cref="Strays"/>, never null.</summary>
+    public IReadOnlyList<string> StrayFiles => Strays ?? [];
+
+    /// <summary>True for a gap a stray SRT nearby may fill.</summary>
+    public bool HasStray => IsGap && StrayFiles.Count > 0;
+
     /// <summary>True when the video needs subtitles and the deck should list it.</summary>
     public bool IsGap => Verdict != Verdict.Covered;
 

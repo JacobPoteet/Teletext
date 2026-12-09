@@ -60,3 +60,32 @@ public class SrtFileTests
         Assert.False(SrtFile.LooksEnglish([]));
     }
 }
+
+public class SubtitleFitTests
+{
+    private static IReadOnlyList<SrtCue> English(double lastEndSeconds) =>
+        Enumerable.Range(0, 30)
+            .Select(i => new SrtCue(TimeSpan.FromSeconds(i), TimeSpan.FromSeconds(i == 29 ? lastEndSeconds : i + 1), "I know you don't want to go there."))
+            .ToList();
+
+    [Fact]
+    public void An_english_file_inside_the_running_time_fits()
+    {
+        Assert.Equal(FitVerdict.Fits, SubtitleFit.Check(English(5_990), 6_000));
+        Assert.Equal(FitVerdict.Fits, SubtitleFit.Check(English(6_080), 6_000));
+        Assert.Equal(FitVerdict.Fits, SubtitleFit.Check(English(99_999), null));
+    }
+
+    [Fact]
+    public void A_file_past_the_end_belongs_to_another_cut() =>
+        Assert.Equal(FitVerdict.TooLong, SubtitleFit.Check(English(6_200), 6_000));
+
+    [Fact]
+    public void Empty_and_foreign_files_do_not_fit()
+    {
+        Assert.Equal(FitVerdict.Empty, SubtitleFit.Check(Array.Empty<SrtCue>(), 6_000));
+        Assert.Equal(FitVerdict.Empty, SubtitleFit.Check("not a subtitle"u8.ToArray(), 6_000));
+        var spanish = Enumerable.Range(0, 30).Select(i => new SrtCue(TimeSpan.FromSeconds(i), TimeSpan.FromSeconds(i + 1), "No sé lo que quieres de mí.")).ToList();
+        Assert.Equal(FitVerdict.NotEnglish, SubtitleFit.Check(spanish, 6_000));
+    }
+}
