@@ -18,10 +18,10 @@ and milestones. Read it before you add a feature.
 
 | Project | Holds |
 |---|---|
-| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing and settings. Providers, scoring, SRT handling and the ledger join in v0.2 |
+| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, settings, catalogs (Plex, Sonarr, Radarr), providers, scoring, SRT handling, the ledger, the download budget and the queue |
 | `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
 | `Teletext.Gallery` | One window with every control |
-| `Teletext.App` | The deck: gap list, teletext page, readouts, service panel |
+| `Teletext.App` | The deck: gap list, title page (P888), search page (P889), readouts, service panel. `DpapiSecretBox` seals secrets |
 
 ## Commands
 
@@ -35,8 +35,8 @@ dotnet run --project src/Teletext.Gallery
 dotnet run --project src/Teletext.App -- --data scratch\data
 ```
 
-The app takes `--data <folder>` for its settings, probe cache and log (default
-`%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
+The app takes `--data <folder>` for its settings, probe cache, log, ledger, download budget and
+fetch queue (default `%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
 when you run it, so Jacob's settings stay untouched.
 
 The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `--still`.
@@ -72,6 +72,8 @@ one phosphor too: Jacob chose that over broadcast teletext's seven colours.
    embedded SRT, ASS, PGS, signs-only tracks and a 2160p HDR clip, and check every verdict.
    `sh tools/make-test-library.sh` (Git Bash, needs ffmpeg) builds one in `scratch\test-library`.
    It has every case but PGS, which ffmpeg cannot encode; use a real Blu-ray rip copy for that.
+   It also holds stray SRTs: one loose TV stray, one `Subs\English.srt` film stray, and a
+   Spanish sidecar that must not count as a stray. Rename one and Undo it to check the ledger.
 5. For provider changes, run against the live API by hand with Jacob's key from local settings,
    and count the downloads the run spent.
 
