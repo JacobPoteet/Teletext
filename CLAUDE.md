@@ -11,7 +11,7 @@ Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to l
 
 Stack: WPF on .NET 8 (`net8.0-windows`) with ShrinkRay's custom theme, copied into
 `src/Teletext.Theme` at ShrinkRay commit `4b5cf40` and renamed. External tools: ffprobe reads
-the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3.
+the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3. v0.2 talks to OpenSubtitles, SubDL, Plex, Sonarr and Radarr, each read-only except the provider downloads and Plex's refresh.
 
 The wiki's Spec note holds the design: the coverage verdicts, providers, scoring, anime rules
 and milestones. Read it before you add a feature.
@@ -47,9 +47,9 @@ The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `
 | Rule | Why |
 |---|---|
 | Never modify, move or delete a video file | Teletext only adds subtitles. ShrinkRay owns the videos |
-| Never overwrite an existing subtitle file | It may be a copy Jacob fixed by hand |
+| Never overwrite an existing subtitle file. The one change Teletext makes to a subtitle it did not write is renaming a stray English SRT to the Plex name, recorded in the ledger | It may be a copy Jacob fixed by hand. Undo renames a stray back |
 | Write a subtitle as `<name>.teletext.tmp` in the video's folder, then rename it | Plex treats a half-written SRT as a real one |
-| Record every written file in the ledger with its hash. Undo deletes a file only while its hash still matches | Undo must never remove a file Teletext did not write, or one someone edited since |
+| Record every written or renamed file in the ledger with its hash. Undo deletes or renames back only while the hash still matches | Undo must never remove a file Teletext did not write, or one someone edited since |
 | Name sidecars the Plex way: `<video stem>.en.srt`, `.en.sdh.srt`, `.en.forced.srt` | Plex reads only these names |
 | Put every process, HTTP and file call in Core behind an interface | Tests run on fakes, with no network and no share |
 | Keep API keys, the Plex token, share paths, hostnames and IPs out of tracked files | The repo is public. Settings live in `%LOCALAPPDATA%\Teletext`, secrets encrypted with DPAPI |
