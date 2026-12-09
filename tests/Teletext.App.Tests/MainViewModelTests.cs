@@ -1,8 +1,12 @@
 using Teletext.App.Services;
 using Teletext.App.ViewModels;
+using Teletext.Core.Fetching;
+using Teletext.Core.Identity;
 using Teletext.Core.Library;
+using Teletext.Core.Providers;
 using Teletext.Core.Settings;
 using Teletext.Core.Subtitles;
+using Teletext.Core.Writing;
 using Teletext.Theme.Controls;
 
 namespace Teletext.App.Tests;
@@ -153,6 +157,121 @@ public class MainViewModelTests
         Assert.Equal("WED 09 DEC 21:04:33", vm.Clock);
     }
 
+    [Fact]
+    public async Task Picking_a_gap_opens_the_search_page_with_candidates_best_first()
+    {
+        var vm = await Started();
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+
+        vm.SelectedGap = vm.Page!.Gaps[0];
+
+        Assert.True(vm.HasSearchPage);
+        Assert.False(vm.ShowTitlePage);
+        Assert.StartsWith("P889", vm.PageNumber);
+        Assert.Equal([" 92", " 41"], vm.SearchPage!.Candidates.Select(c => c.ScoreText));
+        Assert.Equal(" 92", vm.MatchDigits);
+        Assert.Contains("OPENSUBS 2", vm.SearchPage.Status);
+        Assert.True(vm.FetchCommand.CanExecute(null));
+        Assert.False(vm.RenameStrayCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Fetch_writes_the_pick_then_rescans_the_title_and_arms_undo()
+    {
+        var services = new FakeServices { Rescanned = Title("Alpha", false, Verdict.Covered, Verdict.Covered, Verdict.AssOnly) };
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+        vm.SelectedGap = vm.Page!.Gaps[0];
+        Assert.False(vm.UndoCommand.CanExecute(null));
+
+        await vm.FetchAsync();
+
+        Assert.Equal(["Alpha.S01E02.1080p.WEB.h264-NTb"], services.Fetcher.Fetched);
+        Assert.False(vm.HasSearchPage);
+        Assert.Single(vm.Page!.Gaps);
+        Assert.True(vm.UndoCommand.CanExecute(null));
+        Assert.Contains("delete", vm.UndoText);
+
+        await vm.UndoAsync();
+
+        Assert.StartsWith("UNDONE", vm.ScanLine);
+        Assert.False(vm.UndoCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task A_queued_fetch_keeps_the_page_open_and_says_why()
+    {
+        var services = new FakeServices();
+        services.Fetcher.Next = new FetchResult(FetchOutcome.Queued, "No downloads left today. Queued");
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+        vm.SelectedGap = vm.Page!.Gaps[0];
+
+        await vm.FetchAsync();
+
+        Assert.True(vm.HasSearchPage);
+        Assert.Equal("NO DOWNLOADS LEFT TODAY. QUEUED", vm.SearchPage!.Status);
+    }
+
+    [Fact]
+    public async Task Without_a_provider_the_page_says_where_to_add_one()
+    {
+        var services = new FakeServices();
+        services.Fetcher.HasProviders = false;
+        services.Fetcher.DownloadsLeft = null;
+        var vm = await Started(services);
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+
+        vm.SelectedGap = vm.Page!.Gaps[0];
+
+        Assert.Empty(vm.SearchPage!.Candidates);
+        Assert.Contains("SETUP", vm.SearchPage.Status);
+        Assert.Equal("  --", vm.DownloadsDigits);
+    }
+
+    [Fact]
+    public async Task Back_returns_to_the_title_page()
+    {
+        var vm = await Started();
+        vm.SelectedTitle = vm.VisibleTitles.Single(t => t.Name == "Alpha");
+        vm.SelectedGap = vm.Page!.Gaps[0];
+
+        vm.BackCommand.Execute(null);
+
+        Assert.False(vm.HasSearchPage);
+        Assert.True(vm.ShowTitlePage);
+        Assert.Null(vm.SelectedGap);
+    }
+
+    [Fact]
+    public async Task Changing_a_service_in_setup_saves_it_and_reconnects()
+    {
+        var services = new FakeServices();
+        var vm = await Started(services);
+        vm.OpenSetupCommand.Execute(null);
+
+        vm.SonarrUrl = "http://sonarr.local:8989/";
+        vm.SonarrApiKey = " key ";
+        vm.CloseSetupCommand.Execute(null);
+
+        Assert.Equal(2, services.Fetchers.Count);
+        Assert.Equal("http://sonarr.local:8989", services.Settings.Services.SonarrUrl);
+        Assert.Equal("key", services.Settings.Services.SonarrApiKey);
+        Assert.Equal(LampState.Active, vm.ServiceLamps.Single(l => l.Word == "SONARR").Lamp);
+    }
+
+    [Fact]
+    public async Task Closing_setup_with_no_service_change_does_not_reconnect()
+    {
+        var services = new FakeServices();
+        var vm = await Started(services);
+
+        vm.OpenSetupCommand.Execute(null);
+        vm.CloseSetupCommand.Execute(null);
+
+        Assert.Single(services.Fetchers);
+    }
+
     private static async Task<MainViewModel> Started(FakeServices? services = null)
     {
         services ??= new FakeServices();
@@ -224,4 +343,78 @@ internal sealed class FakeServices : IDeckServices
     public void Log(string line)
     {
     }
+
+    public FakeFetcher Fetcher { get; set; } = new();
+
+    public List<TeletextSettings> Fetchers { get; } = [];
+
+    public Task<IdentityIndex> LoadCatalogsAsync(TeletextSettings settings, CancellationToken cancellationToken) => Task.FromResult(IdentityIndex.Empty);
+
+    public IFetchService CreateFetcher(TeletextSettings settings)
+    {
+        Fetchers.Add(settings);
+        return Fetcher;
+    }
+}
+
+internal sealed class FakeFetcher : IFetchService
+{
+    public bool HasProviders { get; set; } = true;
+
+    public int? DownloadsLeft { get; set; } = 20;
+
+    public int QueueCount { get; set; }
+
+    public List<ScoredCandidate> Offer { get; } =
+    [
+        new(Candidate("Alpha.S01E02.1080p.WEB.h264-NTb", 23.976), 92, ["SAME GROUP"]),
+        new(Candidate("Alpha.S01E02.720p.HDTV.x264-KILLERS", 25), 41, ["OTHER FPS"]),
+    ];
+
+    public FetchResult Next { get; set; } = new(FetchOutcome.Written, "");
+
+    public List<string> Fetched { get; } = [];
+
+    public List<LedgerEntry> Ledger { get; } = [];
+
+    public LedgerEntry? LastEntry => Ledger.LastOrDefault(e => !e.IsUndone);
+
+    public IReadOnlyList<LedgerEntry> LastEntries(int count) => Ledger.Where(e => !e.IsUndone).Reverse().Take(count).ToList();
+
+    public bool IsQueued(string videoPath) => false;
+
+    public Task<SearchResult> SearchAsync(VideoIdentity video, CancellationToken cancellationToken) =>
+        Task.FromResult(new SearchResult(Offer, [new ProviderStatus(OpenSubtitlesProvider.ProviderName, true, Offer.Count, "")]));
+
+    public Task<FetchResult> FetchAsync(VideoIdentity video, string titleKey, SubtitleCandidate candidate, CancellationToken cancellationToken)
+    {
+        Fetched.Add(candidate.ReleaseName);
+        return Task.FromResult(Record(video.Path, LedgerAction.Wrote));
+    }
+
+    public Task<FetchResult> AdoptAsync(VideoIdentity video, string strayPath, CancellationToken cancellationToken) =>
+        Task.FromResult(Record(video.Path, LedgerAction.Renamed));
+
+    public Task<UndoResult> UndoAsync(LedgerEntry entry, string? plexRatingKey, CancellationToken cancellationToken)
+    {
+        Ledger[Ledger.IndexOf(entry)] = entry with { UndoneUtc = DateTime.UtcNow };
+        return Task.FromResult(UndoResult.Done);
+    }
+
+    public Task<int> DrainQueueAsync(Func<QueuedFetch, VideoIdentity?> resolve, CancellationToken cancellationToken) => Task.FromResult(0);
+
+    private FetchResult Record(string videoPath, LedgerAction action)
+    {
+        if (Next.Outcome != FetchOutcome.Written)
+        {
+            return Next;
+        }
+
+        var entry = new LedgerEntry(Guid.NewGuid().ToString("N"), DateTime.UtcNow, action, System.IO.Path.ChangeExtension(videoPath, ".en.srt"), null, videoPath, "", "test");
+        Ledger.Add(entry);
+        return new FetchResult(FetchOutcome.Written, "", entry);
+    }
+
+    private static SubtitleCandidate Candidate(string release, double fps) =>
+        new(OpenSubtitlesProvider.ProviderName, release, release, false, fps, 100, 8, false, false, false, "someone");
 }

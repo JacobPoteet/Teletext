@@ -41,8 +41,11 @@ public interface IFetchService
 
     bool IsQueued(string videoPath);
 
-    /// <summary>The newest change Teletext made for this video that Undo can still reverse, or null.</summary>
-    LedgerEntry? LastEntryFor(string videoPath);
+    /// <summary>The newest change Teletext made that Undo can still reverse, or null.</summary>
+    LedgerEntry? LastEntry { get; }
+
+    /// <summary>The newest <paramref name="count"/> changes that Undo can still reverse.</summary>
+    IReadOnlyList<LedgerEntry> LastEntries(int count);
 
     Task<SearchResult> SearchAsync(VideoIdentity video, CancellationToken cancellationToken);
 
@@ -87,8 +90,9 @@ public sealed class FetchService(
 
     public bool IsQueued(string videoPath) => queue.Contains(videoPath);
 
-    public LedgerEntry? LastEntryFor(string videoPath) =>
-        ledger.Entries.FirstOrDefault(e => !e.IsUndone && e.VideoPath.Equals(videoPath, StringComparison.OrdinalIgnoreCase));
+    public LedgerEntry? LastEntry => ledger.Entries.FirstOrDefault(e => !e.IsUndone);
+
+    public IReadOnlyList<LedgerEntry> LastEntries(int count) => ledger.Entries.Where(e => !e.IsUndone).Take(count).ToList();
 
     public async Task<SearchResult> SearchAsync(VideoIdentity video, CancellationToken cancellationToken)
     {

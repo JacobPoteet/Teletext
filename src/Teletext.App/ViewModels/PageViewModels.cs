@@ -90,6 +90,11 @@ public sealed class GapRowViewModel(VideoCoverage video)
                 parts.Add("NO SUBTITLE TRACKS");
             }
 
+            if (Video.HasStray)
+            {
+                parts.Add("STRAY SRT NEARBY");
+            }
+
             return string.Join(" · ", parts);
         }
     }
