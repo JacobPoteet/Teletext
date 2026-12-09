@@ -23,7 +23,6 @@ public sealed class PersistenceTests : IDisposable
         var settings = new TeletextSettings
         {
             Libraries = [new LibraryRoot(@"X:\TV", LibraryKind.Tv), new LibraryRoot(@"X:\Anime", LibraryKind.Tv, IsAnime: true)],
-            SkipUhdHdrFilms = false,
             Phosphor = "Green",
         };
 
@@ -31,7 +30,6 @@ public sealed class PersistenceTests : IDisposable
         var loaded = store.Load();
 
         Assert.Equal(settings.Libraries, loaded.Libraries);
-        Assert.False(loaded.SkipUhdHdrFilms);
         Assert.Equal("Green", loaded.Phosphor);
     }
 
@@ -39,7 +37,7 @@ public sealed class PersistenceTests : IDisposable
     public void Missing_or_corrupt_settings_give_defaults()
     {
         var path = Path.Combine(_folder, "settings.json");
-        Assert.True(new SettingsStore(path).Load().SkipUhdHdrFilms);
+        Assert.Equal("Amber", new SettingsStore(path).Load().Phosphor);
 
         Directory.CreateDirectory(_folder);
         File.WriteAllText(path, "{ not json");
@@ -72,5 +70,45 @@ public sealed class PersistenceTests : IDisposable
         File.WriteAllText(path, "[1,2");
 
         Assert.Equal(0, ProbeCache.Load(path).Count);
+    }
+}
+
+public sealed class SecretSettingsTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "teletext-tests", Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Secrets_are_sealed_on_disk_and_open_on_load()
+    {
+        var path = Path.Combine(_folder, "settings.json");
+        var store = new SettingsStore(path, new ReverseBox());
+        var settings = new TeletextSettings
+        {
+            Services = new ServiceSettings { PlexUrl = "http://plex:32400", PlexToken = "token-abc", OpenSubtitlesUsername = "jacob", OpenSubtitlesPassword = "pw-123" },
+        };
+
+        store.Save(settings);
+
+        var disk = File.ReadAllText(path);
+        Assert.DoesNotContain("token-abc", disk);
+        Assert.DoesNotContain("pw-123", disk);
+        Assert.Contains("sealed:cba-nekot", disk);
+        Assert.Contains("http://plex:32400", disk);
+        Assert.Equal(settings.Services, store.Load().Services);
+    }
+
+    private sealed class ReverseBox : ISecretBox
+    {
+        public string Seal(string plain) => "sealed:" + new string(plain.Reverse().ToArray());
+
+        public string Open(string sealedText) => sealedText.StartsWith("sealed:", StringComparison.Ordinal) ? new string(sealedText[7..].Reverse().ToArray()) : "";
     }
 }

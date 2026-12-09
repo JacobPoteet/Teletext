@@ -41,5 +41,11 @@ mkdir -p "$L/Films/Big Film (2020)"
 q -f lavfi -i testsrc=size=3840x2160:rate=24:duration=1 $A -c:v libx265 -preset ultrafast -x265-params log-level=error:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc -pix_fmt yuv420p10le -c:a aac -metadata:s:a:0 language=eng -shortest "$L/Films/Big Film (2020)/Big Film (2020) - 2160p.mkv"
 clip "$L/Films/Big Film (2020)/Big Film (2020) - 1080p.mkv" eng
 clip "$L/Films/Big Film (2020)/Big Film (2020)-trailer.mkv" eng
-rm -f $SRT $ASS
+# Strays: English SRTs that sit near a video under a name Plex will not read
+STRAY=scratch/stray.srt
+printf '1\n00:00:00,200 --> 00:00:00,900\nI think we should go back to the house now.\n\n2\n00:00:01,000 --> 00:00:01,800\nYou know that this is not what I wanted for you, but it is what we have.\n' > $STRAY
+cp $STRAY "$S/Plain.Show.S01E01.1080p.WEB.h264-NTb.srt"
+cp $STRAY "$S/Plain Show - S01E04.Spanish.srt"
+mkdir -p "$L/Films/Small Film (2001)/Subs"; cp $STRAY "$L/Films/Small Film (2001)/Subs/English.srt"
+rm -f $SRT $ASS $STRAY
 find "$L" -type f | sort

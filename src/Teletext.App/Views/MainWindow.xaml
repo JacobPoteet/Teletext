@@ -20,6 +20,10 @@
         <WindowChrome CaptionHeight="72" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding BackCommand}" />
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+    </Window.InputBindings>
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -30,6 +34,9 @@
             <Geometry x:Key="ScanIcon">M6.5,1 A5.5,5.5 0 1 1 6.5,12 A5.5,5.5 0 1 1 6.5,1 Z M6.5,3 A3.5,3.5 0 1 0 6.5,10 A3.5,3.5 0 1 0 6.5,3 Z M10.2,9.4 L15,14.2 L13.6,15.6 L8.8,10.8 Z</Geometry>
             <Geometry x:Key="RescanIcon">M8,1.5 A6.5,6.5 0 1 1 1.6,9.2 L3.6,8.8 A4.5,4.5 0 1 0 5,4.6 L7,6.5 H1.5 V1 L3.6,3.1 A6.5,6.5 0 0 1 8,1.5 Z</Geometry>
             <Geometry x:Key="FolderIcon">M1,3 H6 L7.5,4.5 H15 V14 H1 Z</Geometry>
+            <Geometry x:Key="FetchIcon">M6.5,0 H9.5 V7 H13 L8,12 L3,7 H6.5 Z M1,13 H15 V15.5 H1 Z</Geometry>
+            <Geometry x:Key="RenameIcon">M11.2,0.8 L15.2,4.8 L5.5,14.5 H1.5 V10.5 Z M10,4.4 L3.5,10.9 L5.1,12.5 L11.6,6 Z</Geometry>
+            <Geometry x:Key="UndoIcon">M5,1 V4 H9.5 A5.5,5.5 0 0 1 9.5,15 H4 V12.5 H9.5 A3,3 0 0 0 9.5,6.5 H5 V9.5 L0.5,5.25 Z</Geometry>
             <Geometry x:Key="SetupIcon">M0,1.5 H14 V3 H0 Z M0,5.25 H14 V6.75 H0 Z M0,9 H14 V10.5 H0 Z M2.5,0 H5.5 V4.5 H2.5 Z M8.5,3.75 H11.5 V8.25 H8.5 Z M4,7.5 H7 V12 H4 Z</Geometry>
 
             <Style x:Key="PlateLabel" TargetType="sr:TrackedText" BasedOn="{StaticResource SR.SilkOnPlate}">
@@ -41,6 +48,11 @@
 
             <Style x:Key="Pixel" TargetType="TextBlock" BasedOn="{StaticResource SR.Text.Pixel}">
                 <Setter Property="Foreground" Value="{DynamicResource SR.Phosphor}" />
+            </Style>
+
+            <!-- In a list row: takes the row's ink, so a picked row reads tube-black on phosphor -->
+            <Style x:Key="RowPixel" TargetType="TextBlock" BasedOn="{StaticResource SR.Text.Pixel}">
+                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
             </Style>
 
             <!-- Option chips: the lamp lights on the chosen one -->
@@ -128,16 +140,11 @@
                 <Grid Width="14" Height="14" Margin="0,0,4,4" ToolTip="{Binding Detail}" Background="Transparent">
                     <Rectangle x:Name="Block" Fill="{DynamicResource SR.Phosphor}" Visibility="Collapsed" />
                     <Rectangle x:Name="Frame" Stroke="{DynamicResource SR.PhosphorDim}" StrokeThickness="2" />
-                    <Rectangle x:Name="Dot" Width="4" Height="4" Fill="{DynamicResource SR.PhosphorDim}" Visibility="Collapsed" />
                 </Grid>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsGap}" Value="True">
                         <Setter TargetName="Block" Property="Visibility" Value="Visible" />
                         <Setter TargetName="Frame" Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding IsSkipped}" Value="True">
-                        <Setter TargetName="Frame" Property="Visibility" Value="Collapsed" />
-                        <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -265,20 +272,23 @@
                         </DockPanel>
                     </ContentControl>
 
-                    <!-- Monitor B: the teletext page for the chosen title -->
+                    <!-- Monitor B: the teletext page for the chosen title, or the search page for one of its gaps -->
                     <ContentControl Grid.Column="2" Style="{StaticResource SR.Bezel}">
                         <sr:CrtPanel CornerRadius="24" Padding="20,16,20,14" TubeShadow="50">
                             <DockPanel TextElement.Foreground="{DynamicResource SR.Phosphor}">
                                 <!-- The page header, as a set showed it: page number, service, clock -->
                                 <DockPanel DockPanel.Dock="Top">
                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Pixel}" Text="{Binding Clock}" />
-                                    <TextBlock Style="{StaticResource Pixel}" Text="P888  TELETEXT  888" />
+                                    <TextBlock Style="{StaticResource Pixel}" Text="{Binding PageNumber}" />
                                 </DockPanel>
                                 <Border DockPanel.Dock="Top" Background="{DynamicResource SR.Phosphor}" Margin="0,10,0,0" Padding="10,2">
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Right" Style="{StaticResource Pixel}" Foreground="{StaticResource InverseInk}"
                                                    Text="{Binding Page.KindText}" />
-                                        <TextBlock Style="{StaticResource Pixel}" Foreground="{StaticResource InverseInk}" Text="SUBTITLE GAPS" />
+                                        <TextBlock Style="{StaticResource Pixel}" Foreground="{StaticResource InverseInk}" Text="SUBTITLE GAPS"
+                                                   Visibility="{Binding HasSearchPage, Converter={StaticResource Hidden}}" />
+                                        <TextBlock Style="{StaticResource Pixel}" Foreground="{StaticResource InverseInk}" Text="SUBTITLE SEARCH"
+                                                   Visibility="{Binding HasSearchPage, Converter={StaticResource Visible}}" />
                                     </DockPanel>
                                 </Border>
 
@@ -286,88 +296,160 @@
                                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Pixel}" Margin="0,22,0,0" TextWrapping="Wrap"
                                            Text="{Binding PageMessage}" Visibility="{Binding HasPage, Converter={StaticResource Hidden}}" />
 
-                                <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False" Margin="0,14,0,0"
-                                              Visibility="{Binding HasPage, Converter={StaticResource Visible}}">
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
-                                                   Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Style="{StaticResource Pixel}" Opacity="0.8" Margin="0,2,0,14" Text="{Binding Page.Summary}" />
+                                <Grid Margin="0,14,0,0">
+                                    <!-- P888: the title's season map and its gaps. Pick a gap to search for it -->
+                                    <DockPanel Visibility="{Binding ShowTitlePage, Converter={StaticResource Visible}}">
+                                        <StackPanel DockPanel.Dock="Top">
+                                            <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
+                                                       Text="{Binding Page.Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Pixel}" Opacity="0.8" Margin="0,2,0,14" Text="{Binding Page.Summary}" />
 
-                                        <!-- The season map: one block per video -->
-                                        <ItemsControl ItemsSource="{Binding Page.Strips}" Focusable="False" AutomationProperties.Name="Season map">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type vm:SeasonStripViewModel}">
-                                                    <Grid Margin="0,0,0,4">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="56" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="80" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Style="{StaticResource Pixel}" Text="{Binding Label}" />
-                                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource Cell}"
-                                                                      Focusable="False" Margin="0,4,0,0">
-                                                            <ItemsControl.ItemsPanel>
-                                                                <ItemsPanelTemplate>
-                                                                    <WrapPanel />
-                                                                </ItemsPanelTemplate>
-                                                            </ItemsControl.ItemsPanel>
-                                                        </ItemsControl>
-                                                        <TextBlock Grid.Column="2" Style="{StaticResource Pixel}" Text="{Binding Count}" HorizontalAlignment="Right"
-                                                                   Opacity="0.8" />
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <StackPanel Orientation="Horizontal" Margin="56,4,0,18" Opacity="0.8">
-                                            <Rectangle Width="14" Height="14" Fill="{DynamicResource SR.Phosphor}" />
-                                            <TextBlock Style="{StaticResource Pixel}" Text=" NEEDS SUBTITLES   " />
-                                            <Rectangle Width="14" Height="14" Stroke="{DynamicResource SR.PhosphorDim}" StrokeThickness="2" />
-                                            <TextBlock Style="{StaticResource Pixel}" Text=" COVERED" />
+                                            <!-- The season map: one block per video -->
+                                            <ItemsControl ItemsSource="{Binding Page.Strips}" Focusable="False" AutomationProperties.Name="Season map">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:SeasonStripViewModel}">
+                                                        <Grid Margin="0,0,0,4">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="56" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="80" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Style="{StaticResource Pixel}" Text="{Binding Label}" />
+                                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" ItemTemplate="{StaticResource Cell}"
+                                                                          Focusable="False" Margin="0,4,0,0">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <WrapPanel />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                            </ItemsControl>
+                                                            <TextBlock Grid.Column="2" Style="{StaticResource Pixel}" Text="{Binding Count}" HorizontalAlignment="Right"
+                                                                       Opacity="0.8" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <StackPanel Orientation="Horizontal" Margin="56,4,0,14" Opacity="0.8">
+                                                <Rectangle Width="14" Height="14" Fill="{DynamicResource SR.Phosphor}" />
+                                                <TextBlock Style="{StaticResource Pixel}" Text=" NEEDS SUBTITLES   " />
+                                                <Rectangle Width="14" Height="14" Stroke="{DynamicResource SR.PhosphorDim}" StrokeThickness="2" />
+                                                <TextBlock Style="{StaticResource Pixel}" Text=" COVERED" />
+                                            </StackPanel>
                                         </StackPanel>
 
                                         <!-- Each video that needs subtitles, with what Teletext found in it -->
-                                        <ItemsControl ItemsSource="{Binding Page.Gaps}" Focusable="False" AutomationProperties.Name="Videos that need subtitles">
-                                            <ItemsControl.ItemTemplate>
+                                        <ListBox Style="{StaticResource SR.CrtListBox}" ItemsSource="{Binding Page.Gaps}" SelectedItem="{Binding SelectedGap}"
+                                                 Margin="-10,0" AutomationProperties.Name="Videos that need subtitles. Pick one to search">
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SR.CrtListBoxItem}">
+                                                    <Setter Property="Height" Value="Auto" />
+                                                    <Setter Property="Padding" Value="10,3" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                                    <Setter Property="ToolTip" Value="{Binding Detail}" />
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:GapRowViewModel}">
-                                                    <StackPanel Margin="0,0,0,8" AutomationProperties.Name="{Binding AutomationName}" Background="Transparent">
+                                                    <StackPanel>
                                                         <DockPanel>
-                                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource Pixel}" Text="{Binding VerdictWord}" Margin="12,0,0,0" />
-                                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource Pixel}" Text="{Binding Code}" Width="110"
+                                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource RowPixel}" Text="{Binding VerdictWord}" Margin="12,0,0,0" />
+                                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource RowPixel}" Text="{Binding Code}" Width="110"
                                                                        TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock Style="{StaticResource Pixel}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Style="{StaticResource RowPixel}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                                                         </DockPanel>
-                                                        <TextBlock Style="{StaticResource Pixel}" Margin="110,0,0,0" Opacity="0.6" Text="{Binding Detail}"
-                                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                                        <TextBlock Style="{StaticResource RowPixel}" Margin="110,0,0,0" Opacity="0.65" Text="{Binding Detail}"
+                                                                   TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </ScrollViewer>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </DockPanel>
+
+                                    <!-- P889: what the rip is, any stray SRT, and the ranked candidates -->
+                                    <DockPanel DataContext="{Binding SearchPage}"
+                                               Visibility="{Binding DataContext.HasSearchPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}">
+                                        <StackPanel DockPanel.Dock="Top">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource TextKey}" Content="Back" Height="28" VerticalAlignment="Top"
+                                                        Command="{Binding DataContext.BackCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        AutomationProperties.Name="Back to the title page" ToolTip="Back to the title page (Esc)" />
+                                                <TextBlock Style="{StaticResource SR.Text.PixelBold}" Foreground="{DynamicResource SR.Phosphor}"
+                                                           Text="{Binding TitleName}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <TextBlock Style="{StaticResource Pixel}" Text="{Binding Heading}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Pixel}" Opacity="0.8" Margin="0,8,0,0" Text="{Binding ReleaseLine}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Pixel}" Opacity="0.65" Text="{Binding IdLine}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{StaticResource Pixel}" Margin="0,8,0,0" Text="{Binding StrayLine}" TextTrimming="CharacterEllipsis"
+                                                       Visibility="{Binding HasStray, Converter={StaticResource Visible}}" ToolTip="Rename it to the Plex name with the Rename key" />
+                                            <Border Height="2" Background="{DynamicResource SR.PhosphorDim}" Margin="0,10,0,8" />
+                                        </StackPanel>
+                                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Pixel}" Margin="0,8,0,0" Text="{Binding Status}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}" />
+                                        <ListBox Style="{StaticResource SR.CrtListBox}" ItemsSource="{Binding Candidates}" Margin="-10,0"
+                                                 SelectedItem="{Binding DataContext.SelectedCandidate, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                 AutomationProperties.Name="Subtitle candidates, best first">
+                                            <ListBox.InputBindings>
+                                                <KeyBinding Key="Return" Command="{Binding DataContext.FetchCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                            </ListBox.InputBindings>
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource SR.CrtListBoxItem}">
+                                                    <Setter Property="Height" Value="Auto" />
+                                                    <Setter Property="Padding" Value="10,3" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}" />
+                                                    <Setter Property="ToolTip" Value="{Binding Release}" />
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:CandidateRowViewModel}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="50" />
+                                                            <ColumnDefinition Width="40" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto" />
+                                                            <RowDefinition Height="Auto" />
+                                                        </Grid.RowDefinitions>
+                                                        <TextBlock Style="{StaticResource RowPixel}" Text="{Binding ScoreText}" />
+                                                        <TextBlock Grid.Column="1" Style="{StaticResource RowPixel}" Text="{Binding ProviderMark}" />
+                                                        <TextBlock Grid.Column="2" Style="{StaticResource RowPixel}" Text="{Binding Release}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource RowPixel}" Opacity="0.65" Text="{Binding Reasons}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                    </DockPanel>
+                                </Grid>
                             </DockPanel>
                         </sr:CrtPanel>
                     </ContentControl>
 
-                    <!-- Right: readouts, verdict lamps, keys -->
+                    <!-- Right: readouts, gap kinds, scan, keys -->
                     <Grid Grid.Column="4">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="104" />
-                            <RowDefinition Height="12" />
-                            <RowDefinition Height="84" />
-                            <RowDefinition Height="12" />
+                            <RowDefinition Height="96" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="76" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="76" />
+                            <RowDefinition Height="10" />
                             <RowDefinition Height="*" />
-                            <RowDefinition Height="12" />
-                            <RowDefinition Height="84" />
-                            <RowDefinition Height="12" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="72" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="10" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <ContentControl Style="{StaticResource SR.Readout}" Padding="22,10" AutomationProperties.Name="Videos that need subtitles">
+                        <ContentControl Style="{StaticResource SR.Readout}" Padding="22,8" AutomationProperties.Name="Videos that need subtitles">
                             <DockPanel>
-                                <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Videos need subtitles" Margin="0,6,0,0" />
+                                <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Videos need subtitles" Margin="0,4,0,0" />
                                 <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                                     <Rectangle Style="{StaticResource Spill}" />
-                                    <sr:SevenSegmentDisplay Text="{Binding GapDigits}" DigitHeight="48" Spacing="5" Glow="True" />
+                                    <sr:SevenSegmentDisplay Text="{Binding GapDigits}" DigitHeight="44" Spacing="5" Glow="True" />
                                 </Grid>
                             </DockPanel>
                         </ContentControl>
@@ -375,32 +457,64 @@
                         <Grid Grid.Row="2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="10" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <ContentControl Style="{StaticResource SR.Readout}" Padding="16,8" AutomationProperties.Name="Percent covered">
+                            <ContentControl Style="{StaticResource SR.Readout}" Padding="16,6" AutomationProperties.Name="Percent covered">
                                 <DockPanel>
-                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Covered %" Margin="0,5,0,0" />
-                                    <sr:SevenSegmentDisplay Text="{Binding CoveredDigits}" DigitHeight="30" Spacing="3" Glow="True" HorizontalAlignment="Left" />
+                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Covered %" Margin="0,4,0,0" />
+                                    <sr:SevenSegmentDisplay Text="{Binding CoveredDigits}" DigitHeight="28" Spacing="3" Glow="True" HorizontalAlignment="Left" />
                                 </DockPanel>
                             </ContentControl>
-                            <ContentControl Grid.Column="2" Style="{StaticResource SR.Readout}" Padding="16,8" AutomationProperties.Name="Titles with gaps">
+                            <ContentControl Grid.Column="2" Style="{StaticResource SR.Readout}" Padding="16,6" AutomationProperties.Name="Titles with gaps">
                                 <DockPanel>
-                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Titles" Margin="0,5,0,0" />
-                                    <sr:SevenSegmentDisplay Text="{Binding TitleDigits}" DigitHeight="30" Spacing="3" Glow="True" HorizontalAlignment="Left" />
+                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Titles" Margin="0,4,0,0" />
+                                    <sr:SevenSegmentDisplay Text="{Binding TitleDigits}" DigitHeight="28" Spacing="3" Glow="True" HorizontalAlignment="Left" />
+                                </DockPanel>
+                            </ContentControl>
+                        </Grid>
+
+                        <!-- Downloads left today, picks waiting, and the chosen candidate's score -->
+                        <Grid Grid.Row="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ContentControl Style="{StaticResource SR.Readout}" Padding="12,6" AutomationProperties.Name="OpenSubtitles downloads left today"
+                                            ToolTip="OpenSubtitles downloads left today">
+                                <DockPanel>
+                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="DL left" Margin="0,4,0,0" />
+                                    <sr:SevenSegmentDisplay Text="{Binding DownloadsDigits}" DigitHeight="24" Spacing="2" Glow="True" HorizontalAlignment="Left" />
+                                </DockPanel>
+                            </ContentControl>
+                            <ContentControl Grid.Column="2" Style="{StaticResource SR.Readout}" Padding="12,6" AutomationProperties.Name="Picks waiting in the queue"
+                                            ToolTip="Picks waiting for tomorrow's downloads">
+                                <DockPanel>
+                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Queue" Margin="0,4,0,0" />
+                                    <sr:SevenSegmentDisplay Text="{Binding QueueDigits}" DigitHeight="24" Spacing="2" Glow="True" HorizontalAlignment="Left" />
+                                </DockPanel>
+                            </ContentControl>
+                            <ContentControl Grid.Column="4" Style="{StaticResource SR.Readout}" Padding="12,6" AutomationProperties.Name="Match score of the chosen candidate"
+                                            ToolTip="The chosen candidate's match score, out of 100">
+                                <DockPanel>
+                                    <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Match" Margin="0,4,0,0" />
+                                    <sr:SevenSegmentDisplay Text="{Binding MatchDigits}" DigitHeight="24" Spacing="2" Glow="True" HorizontalAlignment="Left" />
                                 </DockPanel>
                             </ContentControl>
                         </Grid>
 
                         <!-- What kind of gap, across the library: a lamp, a word and a count for each -->
-                        <ContentControl Grid.Row="4" Style="{StaticResource SR.Plate}" Padding="20,16">
+                        <ContentControl Grid.Row="6" Style="{StaticResource SR.Plate}" Padding="20,12">
                             <DockPanel>
-                                <sr:TrackedText DockPanel.Dock="Top" Style="{StaticResource PlateLabel}" Text="Gaps by kind" Margin="0,0,0,10" />
+                                <sr:TrackedText DockPanel.Dock="Top" Style="{StaticResource PlateLabel}" Text="Gaps by kind" Margin="0,0,0,6" />
                                 <ItemsControl ItemsSource="{Binding GapKinds}" Focusable="False" VerticalAlignment="Top">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:GapKindViewModel}">
-                                            <DockPanel Margin="0,7" ToolTip="{Binding Detail}" Background="Transparent">
-                                                <sr:SevenSegmentDisplay DockPanel.Dock="Right" Text="{Binding Digits}" DigitHeight="20" Spacing="2" Glow="True"
+                                            <DockPanel Margin="0,4" ToolTip="{Binding Detail}" Background="Transparent">
+                                                <sr:SevenSegmentDisplay DockPanel.Dock="Right" Text="{Binding Digits}" DigitHeight="18" Spacing="2" Glow="True"
                                                                         AutomationProperties.Name="{Binding Digits}" />
                                                 <sr:Lamp Style="{StaticResource PanelLamp}" Foreground="{DynamicResource SR.SilkLight}" Diameter="10"
                                                          Content="{Binding Word}" State="{Binding Lamp}" VerticalAlignment="Center" />
@@ -411,19 +525,19 @@
                             </DockPanel>
                         </ContentControl>
 
-                        <!-- Scan progress -->
-                        <ContentControl Grid.Row="6" Style="{StaticResource SR.Readout}" Padding="16,10" AutomationProperties.Name="Scan progress">
+                        <!-- Scan progress, and the last thing that happened -->
+                        <ContentControl Grid.Row="8" Style="{StaticResource SR.Readout}" Padding="16,9" AutomationProperties.Name="Scan progress">
                             <DockPanel>
                                 <Border DockPanel.Dock="Top" Style="{StaticResource SR.LedSlot}" Padding="2">
                                     <sr:LedBar Fraction="{Binding ScanFraction}" Segments="30" Height="6" Gap="2" Glow="True" />
                                 </Border>
-                                <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Scan" Margin="0,5,0,0" />
-                                <sr:TrackedText Margin="0,9,0,0" FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="11" Tracking="0.12"
+                                <sr:TrackedText DockPanel.Dock="Bottom" Style="{StaticResource PlateLabel}" Text="Scan" Margin="0,4,0,0" />
+                                <sr:TrackedText Margin="0,7,0,0" FontFamily="{DynamicResource SR.Font.Silk}" FontWeight="Medium" FontSize="11" Tracking="0.12"
                                                 Foreground="{DynamicResource SR.Phosphor}" Text="{Binding ScanLine}" ToolTip="{Binding ScanLine}" />
                             </DockPanel>
                         </ContentControl>
 
-                        <Grid Grid.Row="8">
+                        <Grid Grid.Row="10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="10" />
@@ -439,6 +553,24 @@
                             <sr:PianoKey Grid.Column="4" Style="{StaticResource TallKey}" Label="Folder" Icon="{StaticResource FolderIcon}"
                                          Command="{Binding OpenTitleFolderCommand}" AutomationProperties.Name="Open the title's folder"
                                          ToolTip="Open the title's folder in Explorer" />
+                        </Grid>
+
+                        <Grid Grid.Row="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <sr:PianoKey Style="{StaticResource TallKey}" Label="Fetch" Icon="{StaticResource FetchIcon}" Command="{Binding FetchCommand}"
+                                         AutomationProperties.Name="Fetch the chosen subtitle" ToolTip="Download the chosen subtitle and put it beside the video (Enter)" />
+                            <sr:PianoKey Grid.Column="2" Style="{StaticResource TallKey}" Label="Rename" Icon="{StaticResource RenameIcon}"
+                                         Command="{Binding RenameStrayCommand}" AutomationProperties.Name="Rename the stray subtitle"
+                                         ToolTip="Rename the stray SRT to the name Plex reads. Costs no download" />
+                            <sr:PianoKey Grid.Column="4" Style="{StaticResource TallKey}" Label="Undo" Icon="{StaticResource UndoIcon}" IsRecord="True"
+                                         Command="{Binding UndoCommand}" AutomationProperties.Name="Undo Teletext's last change" ToolTip="{Binding UndoText}"
+                                         ToolTipService.ShowOnDisabled="True" />
                         </Grid>
                     </Grid>
                 </Grid>
@@ -500,34 +632,113 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Films" VerticalAlignment="Center" />
-                            <ToggleButton Grid.Column="1" Style="{StaticResource SR.ToggleSwitch}" Margin="0,6" HorizontalAlignment="Left"
-                                          Content="Skip 4K HDR films, which come with subtitles" IsChecked="{Binding SkipUhdHdrFilms}"
-                                          AutomationProperties.Name="Skip 4K HDR films" />
-
-                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
-                            <DockPanel Grid.Row="1" Grid.Column="1" Margin="0,8">
+                            <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="ffprobe" VerticalAlignment="Center" />
+                            <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,8">
                                 <sr:Lamp DockPanel.Dock="Left" Style="{StaticResource PanelLamp}" Content="{Binding FfprobeWord}" State="{Binding FfprobeLamp}"
                                          VerticalAlignment="Center" />
                                 <TextBlock Style="{StaticResource SR.Text.Caption}" Margin="14,0,0,0" Text="{Binding FfprobeText}" TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center" ToolTip="{Binding FfprobeText}" />
                             </DockPanel>
 
-                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="Phosphor" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="AMBER" IsChecked="{Binding IsAmber}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="GREEN" IsChecked="{Binding IsGreen}" />
                                 <sr:SeasonChip GroupName="phosphor" Style="{StaticResource OptionChip}" Content="ICE" IsChecked="{Binding IsIce}" />
                             </StackPanel>
 
-                            <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
-                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
+                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Chassis" VerticalAlignment="Center" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,6">
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="BEIGE" IsChecked="{Binding IsBeige}" />
                                 <sr:SeasonChip GroupName="chassis" Style="{StaticResource OptionChip}" Content="GRAPHITE" IsChecked="{Binding IsGraphite}" />
                             </StackPanel>
+                        </Grid>
+
+                        <sr:TrackedText Style="{StaticResource SR.Silk}" Text="Services" Margin="0,22,0,8" />
+                        <TextBlock Style="{StaticResource SR.Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Keys stay on this PC, sealed to your Windows account. Searches are free; each OpenSubtitles download counts against the daily limit. Leave a row empty to skip it." />
+                        <ItemsControl ItemsSource="{Binding ServiceLamps}" Focusable="False" Margin="0,0,0,8">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:ServiceLampViewModel}">
+                                    <sr:Lamp Style="{StaticResource PanelLamp}" Content="{Binding Word}" State="{Binding Lamp}" Blink="{Binding Blink}"
+                                             ToolTip="{Binding Detail}" Margin="0,0,18,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="64" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <sr:TrackedText Grid.Row="0" Style="{StaticResource SR.Silk}" Text="OpenSubs" VerticalAlignment="Center" />
+                            <Grid Grid.Row="0" Grid.Column="1" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding OpenSubtitlesApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="3" Margin="0,5" ToolTip="Username">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesUsername, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Username" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Username" Visibility="{Binding OpenSubtitlesUsername, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="5" Margin="0,5" ToolTip="Password">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding OpenSubtitlesPassword, Mode=TwoWay}" AutomationProperties.Name="Password" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Password" Visibility="{Binding OpenSubtitlesPassword, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="7" Margin="0,5" ToolTip="OpenSubtitles downloads a day: 20 free, 1000 VIP">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding OpenSubtitlesDailyLimit, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="OpenSubtitles downloads a day" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Limit" Visibility="{Binding OpenSubtitlesDailyLimit, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <sr:TrackedText Grid.Row="1" Style="{StaticResource SR.Silk}" Text="SubDL" VerticalAlignment="Center" />
+                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SubDlApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SubDlApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <sr:TrackedText Grid.Row="2" Style="{StaticResource SR.Silk}" Text="Plex" VerticalAlignment="Center" />
+                            <Grid Grid.Row="2" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://plex.local:32400">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding PlexUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://plex.local:32400" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding PlexUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="2" Grid.Column="3" Margin="0,5" ToolTip="Token">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding PlexToken, Mode=TwoWay}" AutomationProperties.Name="Token" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Token" Visibility="{Binding PlexToken, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <sr:TrackedText Grid.Row="3" Style="{StaticResource SR.Silk}" Text="Sonarr" VerticalAlignment="Center" />
+                            <Grid Grid.Row="3" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://sonarr.local:8989">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding SonarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://sonarr.local:8989" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding SonarrUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="3" Grid.Column="3" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding SonarrApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding SonarrApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <sr:TrackedText Grid.Row="4" Style="{StaticResource SR.Silk}" Text="Radarr" VerticalAlignment="Center" />
+                            <Grid Grid.Row="4" Grid.Column="1" Margin="0,5" ToolTip="Address, such as http://radarr.local:7878">
+                                <TextBox Style="{StaticResource CardText}" Text="{Binding RadarrUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Address, such as http://radarr.local:7878" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="Address" Visibility="{Binding RadarrUrl, Converter={StaticResource Empty}}" />
+                            </Grid>
+                            <Grid Grid.Row="4" Grid.Column="3" Margin="0,5" ToolTip="API key">
+                                <PasswordBox Style="{StaticResource CardSecret}" ctl:SecretField.Value="{Binding RadarrApiKey, Mode=TwoWay}" AutomationProperties.Name="API key" />
+                                <TextBlock Style="{StaticResource FieldHint}" Text="API key" Visibility="{Binding RadarrApiKey, Converter={StaticResource Empty}}" />
+                            </Grid>
                         </Grid>
                     </StackPanel>
                 </ContentControl>

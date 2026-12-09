@@ -11,10 +11,10 @@ namespace Teletext.App.ViewModels;
 
 /// <summary>
 /// The deck: monitor A lists titles with subtitle gaps, monitor B shows the chosen title's page,
-/// the readouts count the whole library, and the service panel holds the library roots. It only
-/// reads the library; nothing here writes beside a video.
+/// the readouts count the whole library, and the service panel holds the library roots and the
+/// services. Writing beside a video happens only through the fetch half, in MainViewModel.Fetch.
 /// </summary>
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     private readonly IDeckServices _services;
     private readonly Action<string, string> _applyTheme;
@@ -51,6 +51,7 @@ public sealed class MainViewModel : ObservableObject
         AddTvCommand = new RelayCommand(() => AddLibrary(LibraryKind.Tv));
         AddFilmCommand = new RelayCommand(() => AddLibrary(LibraryKind.Film));
         ClearSearchCommand = new RelayCommand(() => Search = "");
+        InitFetch();
         Tick();
     }
 
@@ -136,6 +137,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (Set(ref _selected, value) && value is not null)
             {
+                CloseSearch();
                 Page = new TitlePageViewModel(value.Title);
             }
         }
@@ -181,7 +183,7 @@ public sealed class MainViewModel : ObservableObject
         {
             if (Set(ref _page, value))
             {
-                Raise(nameof(HasPage), nameof(PageMessage));
+                Raise(nameof(HasPage), nameof(PageMessage), nameof(ShowTitlePage));
                 RescanTitleCommand.Refresh();
                 OpenTitleFolderCommand.Refresh();
             }
@@ -189,6 +191,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public bool HasPage => Page is not null;
+
+    /// <summary>The title page shows unless a gap's search page covers it.</summary>
+    public bool ShowTitlePage => HasPage && !HasSearchPage;
 
     /// <summary>What the page says with no title on it.</summary>
     public string PageMessage
@@ -254,15 +259,9 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Videos that need subtitles, on four digits.</summary>
     public string GapDigits => Digits(_report.GapCount, 4);
 
-    /// <summary>The share of counted videos (4K HDR skips left out) that have English subtitles.</summary>
-    public string CoveredDigits
-    {
-        get
-        {
-            var counted = _report.VideoCount - _report.SkippedCount;
-            return counted == 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / counted), 3);
-        }
-    }
+    /// <summary>The share of videos that have English subtitles.</summary>
+    public string CoveredDigits =>
+        _report.VideoCount == 0 ? "--" : Digits((int)Math.Floor(100.0 * _report.CoveredCount / _report.VideoCount), 3);
 
     public string TitleDigits => Digits(_report.WithGaps.Count, 3);
 
@@ -274,21 +273,20 @@ public sealed class MainViewModel : ObservableObject
         Kind(Verdict.Unknown, "A subtitle track with no language tag. It may be English"),
         Kind(Verdict.ImageOnly, "English only as PGS or VobSub pictures, which Plex burns in"),
         Kind(Verdict.AssOnly, "English only as styled ASS. Teletext adds an SRT beside it and keeps the ASS"),
-        new("4K HDR SKIPPED", Digits(_report.SkippedCount, 3), _report.SkippedCount > 0 ? LampState.Ok : LampState.Off,
-            "2160p HDR films, left out by the switch in Setup"),
     ];
 
     /// <summary>The header lamp's word.</summary>
     public string StatusWord => !HasLibrary ? "NO LIBRARY"
         : _ffprobe is null ? "NO FFPROBE"
         : IsScanning ? "SCANNING"
+        : IsWorking ? "WORKING"
         : "READY";
 
     public LampState StatusLamp => !HasLibrary || _ffprobe is null ? LampState.Active
-        : IsScanning ? LampState.Active
+        : IsScanning || IsWorking ? LampState.Active
         : LampState.Ok;
 
-    public bool StatusBlink => IsScanning || !HasLibrary || _ffprobe is null;
+    public bool StatusBlink => IsScanning || IsWorking || !HasLibrary || _ffprobe is null;
 
     // ---------- Service panel ----------
 
@@ -296,20 +294,6 @@ public sealed class MainViewModel : ObservableObject
     {
         get => _isSetupOpen;
         private set => Set(ref _isSetupOpen, value);
-    }
-
-    public bool SkipUhdHdrFilms
-    {
-        get => _settings.SkipUhdHdrFilms;
-        set
-        {
-            if (value != _settings.SkipUhdHdrFilms)
-            {
-                _settings = _settings with { SkipUhdHdrFilms = value };
-                _settingsDirty = true;
-                Raise();
-            }
-        }
     }
 
     public bool IsAmber
@@ -355,6 +339,7 @@ public sealed class MainViewModel : ObservableObject
     {
         _applyTheme(_settings.Phosphor, _settings.Chassis);
         FindTools();
+        ConnectServices();
         if (!HasLibrary)
         {
             OpenSetup();
@@ -362,10 +347,15 @@ public sealed class MainViewModel : ObservableObject
         }
 
         await ScanAsync();
+        await DrainQueueAsync();
     }
 
     /// <summary>Called twice a second by the window.</summary>
-    public void Tick() => Clock = _now().ToString("ddd dd MMM HH:mm:ss", CultureInfo.InvariantCulture).ToUpperInvariant();
+    public void Tick()
+    {
+        Clock = _now().ToString("ddd dd MMM HH:mm:ss", CultureInfo.InvariantCulture).ToUpperInvariant();
+        TickFetch();
+    }
 
     /// <summary>Stops a scan in progress, for closing the window.</summary>
     public void Shutdown() => _cancel.Cancel();
@@ -530,6 +520,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         _settingsDirty = false;
+        LoadServiceFields();
         FindTools();
         IsSetupOpen = true;
     }
@@ -537,6 +528,12 @@ public sealed class MainViewModel : ObservableObject
     private async Task CloseSetupAsync()
     {
         IsSetupOpen = false;
+        if (TakeServiceFields())
+        {
+            _services.SaveSettings(_settings);
+            ConnectServices();
+        }
+
         if (!_settingsDirty)
         {
             return;
@@ -584,7 +581,7 @@ public sealed class MainViewModel : ObservableObject
 
     private LampState Lamp(Verdict verdict) => _report.Count(verdict) > 0 ? LampState.Active : LampState.Off;
 
-    private static string Digits(int value, int width)
+    internal static string Digits(int value, int width)
     {
         var max = (int)Math.Pow(10, width) - 1;
         return Math.Min(value, max).ToString(CultureInfo.InvariantCulture).PadLeft(width);

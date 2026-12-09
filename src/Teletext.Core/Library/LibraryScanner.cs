@@ -3,9 +3,8 @@ using Teletext.Core.Subtitles;
 
 namespace Teletext.Core.Library;
 
-/// <param name="SkipUhdHdrFilms">Leave 2160p HDR films out of the gaps.</param>
 /// <param name="WantedLanguage">The language a video needs subtitles in, as a <see cref="Language"/> code.</param>
-public sealed record ScanOptions(bool SkipUhdHdrFilms = true, string WantedLanguage = Language.English);
+public sealed record ScanOptions(string WantedLanguage = Language.English);
 
 /// <param name="Done">Titles read so far.</param>
 /// <param name="Current">The title being read now.</param>
@@ -138,8 +137,7 @@ public sealed class LibraryScanner
         await Parallel.ForEachAsync(Enumerable.Range(0, videos.Count), options, async (i, token) =>
         {
             var path = videos[i];
-            var siblings = folders.TryGetValue(Path.GetDirectoryName(path) ?? "", out var files) ? files : [];
-            read[i] = await ReadAsync(root.Kind, path, siblings, token).ConfigureAwait(false);
+            read[i] = await ReadAsync(root.Kind, path, folders, token).ConfigureAwait(false);
         }).ConfigureAwait(false);
 
         var list = read.OfType<VideoCoverage>()
@@ -179,8 +177,9 @@ public sealed class LibraryScanner
         }
     }
 
-    private async Task<VideoCoverage?> ReadAsync(LibraryKind kind, string path, IReadOnlyList<string> siblings, CancellationToken cancellationToken)
+    private async Task<VideoCoverage?> ReadAsync(LibraryKind kind, string path, IReadOnlyDictionary<string, IReadOnlyList<string>> folders, CancellationToken cancellationToken)
     {
+        var siblings = folders.TryGetValue(Path.GetDirectoryName(path) ?? "", out var files) ? files : [];
         if (_disk.Stamp(path) is not { } stamp)
         {
             return null;
@@ -211,10 +210,6 @@ public sealed class LibraryScanner
 
         var tracks = sidecars.Concat(cached?.Embedded ?? []).ToList();
         var verdict = Coverage.Evaluate(tracks, _options.WantedLanguage);
-        var skip = kind == LibraryKind.Film && _options.SkipUhdHdrFilms && cached is { IsHdr: true }
-            && FilmName.Resolution(cached.Width, cached.Height) == "2160p"
-            ? SkipReason.UhdHdr
-            : SkipReason.None;
 
         int season;
         int? episode;
@@ -237,7 +232,8 @@ public sealed class LibraryScanner
             title = name.Title;
         }
 
-        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, skip, error);
+        var strays = verdict == Verdict.Covered ? [] : Strays.For(path, kind, folders);
+        return new VideoCoverage(path, season, episode, code, title, verdict, tracks, cached?.AudioLanguage ?? Language.Undetermined, error, strays, cached?.DurationSeconds, cached?.FrameRate);
     }
 
     private async Task<CachedProbe> ProbeAsync(string path, FileStamp stamp, CancellationToken cancellationToken)
@@ -252,6 +248,7 @@ public sealed class LibraryScanner
             video?.Height,
             video?.IsHdr ?? false,
             Language.Normalize(info.MainAudio?.Language),
-            info.SubtitleStreams.Select(SubtitleTrack.FromStream).ToList());
+            info.SubtitleStreams.Select(SubtitleTrack.FromStream).ToList(),
+            video?.FrameRate);
     }
 }

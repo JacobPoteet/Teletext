@@ -14,7 +14,7 @@ public class LibraryScannerTests
     private static readonly LibraryRoot Films = new(@"X:\Films", LibraryKind.Film);
     private static readonly LibraryRoot Anime = new(@"X:\Anime", LibraryKind.Tv, IsAnime: true);
 
-    private LibraryScanner Scanner(bool skipUhd = true) => new(_disk, _probe, _cache, new ScanOptions(skipUhd));
+    private LibraryScanner Scanner() => new(_disk, _probe, _cache);
 
     private void Video(string path, MediaInfo? info)
     {
@@ -80,18 +80,75 @@ public class LibraryScannerTests
     }
 
     [Fact]
-    public async Task UHD_HDR_films_are_skipped_unless_turned_off()
+    public async Task UHD_HDR_films_are_scanned_like_any_other()
     {
         Video(@"X:\Films\Big Film (2020)\Big Film (2020) - 2160p.mkv", Probes.Plain(width: 3840, height: 1600, transfer: "smpte2084"));
         Video(@"X:\Films\Big Film (2020)\Big Film (2020) - 1080p.mkv", Probes.Plain());
 
-        var skipped = await Scanner().ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
-        var kept = await Scanner(skipUhd: false).ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
+        var title = await Scanner().ScanTitleAsync(Films, @"X:\Films\Big Film (2020)", CancellationToken.None);
 
-        Assert.Equal(1, skipped.GapCount);
-        Assert.Equal(1, skipped.SkippedCount);
-        Assert.Equal("film:Big Film (2020)", skipped.Key);
-        Assert.Equal(2, kept.GapCount);
+        Assert.Equal("film:Big Film (2020)", title.Key);
+        Assert.Equal(["1080p", "2160p"], title.Videos.Select(v => v.Code).Order());
+        Assert.Equal(2, title.GapCount);
+    }
+
+    [Fact]
+    public async Task A_film_with_a_release_named_srt_lists_it_as_a_stray()
+    {
+        Video(@"X:\Films\Iron Man 3 (2013)\Iron Man 3 (2013) [Bluray-1080p].mp4", Probes.Plain());
+        _disk.AddFile(@"X:\Films\Iron Man 3 (2013)\Iron.Man.3.2013.1080p.BluRay.x264.YIFY.srt", 90_000);
+        _disk.AddFile(@"X:\Films\Iron Man 3 (2013)\Iron.Man.3.2013.Spanish.srt", 90_000);
+
+        var title = await Scanner().ScanTitleAsync(Films, @"X:\Films\Iron Man 3 (2013)", CancellationToken.None);
+
+        var video = Assert.Single(title.Videos);
+        Assert.Equal(Verdict.Missing, video.Verdict);
+        Assert.True(video.HasStray);
+        Assert.Equal([@"X:\Films\Iron Man 3 (2013)\Iron.Man.3.2013.1080p.BluRay.x264.YIFY.srt"], video.StrayFiles);
+    }
+
+    [Fact]
+    public async Task Subs_folders_offer_the_english_file_first()
+    {
+        Video(@"X:\Films\Marnie (2014)\Marnie (2014) [Bluray-1080p].mp4", Probes.Plain());
+        _disk.AddFile(@"X:\Films\Marnie (2014)\Subs\French.srt", 90_000);
+        _disk.AddFile(@"X:\Films\Marnie (2014)\Subs\2_Forced.srt", 9_000);
+        _disk.AddFile(@"X:\Films\Marnie (2014)\Subs\English.srt", 90_000);
+
+        var title = await Scanner().ScanTitleAsync(Films, @"X:\Films\Marnie (2014)", CancellationToken.None);
+
+        Assert.Equal([@"X:\Films\Marnie (2014)\Subs\English.srt", @"X:\Films\Marnie (2014)\Subs\2_Forced.srt"], Assert.Single(title.Videos).StrayFiles);
+    }
+
+    [Fact]
+    public async Task Episodes_take_strays_with_their_own_code_or_subs_folder()
+    {
+        Video(@"X:\TV\Show\Season 01\Show - S01E01 - Pilot WEBDL-1080p.mkv", Probes.Plain());
+        Video(@"X:\TV\Show\Season 01\Show - S01E02 - Two WEBDL-1080p.mkv", Probes.Plain());
+        _disk.AddFile(@"X:\TV\Show\Season 01\Show.S01E01.1080p.WEB.h264-GRP.srt", 40_000);
+        _disk.AddFile(@"X:\TV\Show\Season 01\Subs\Show - S01E02 - Two WEBDL-1080p\2_English.srt", 40_000);
+
+        var title = await Scanner().ScanTitleAsync(Tv, @"X:\TV\Show", CancellationToken.None);
+
+        Assert.Equal([@"X:\TV\Show\Season 01\Show.S01E01.1080p.WEB.h264-GRP.srt"], title.Videos[0].StrayFiles);
+        Assert.Equal([@"X:\TV\Show\Season 01\Subs\Show - S01E02 - Two WEBDL-1080p\2_English.srt"], title.Videos[1].StrayFiles);
+    }
+
+    [Fact]
+    public async Task A_covered_video_or_one_of_two_versions_gets_no_strays()
+    {
+        Video(@"X:\Films\A (2001)\A (2001) [Bluray-1080p].mkv", Probes.Plain());
+        _disk.AddFile(@"X:\Films\A (2001)\A (2001) [Bluray-1080p].en.srt", 9);
+        _disk.AddFile(@"X:\Films\A (2001)\A.2001.YIFY.srt", 9);
+        Video(@"X:\Films\B (2002)\B (2002) [Bluray-1080p].mkv", Probes.Plain());
+        Video(@"X:\Films\B (2002)\B (2002) [Bluray-2160p].mkv", Probes.Plain());
+        _disk.AddFile(@"X:\Films\B (2002)\B.2002.YIFY.srt", 9);
+
+        var a = await Scanner().ScanTitleAsync(Films, @"X:\Films\A (2001)", CancellationToken.None);
+        var b = await Scanner().ScanTitleAsync(Films, @"X:\Films\B (2002)", CancellationToken.None);
+
+        Assert.Empty(Assert.Single(a.Videos).StrayFiles);
+        Assert.All(b.Videos, v => Assert.Empty(v.StrayFiles));
     }
 
     [Fact]
@@ -205,5 +262,5 @@ public class LibraryReportTests
         LibraryKind.Tv,
         false,
         Enumerable.Range(1, Math.Max(gaps, 1)).Select(i => new VideoCoverage(
-            $@"X:\TV\{name}\{i}.mkv", 1, i, $"S01E{i:00}", "", gaps == 0 ? Verdict.Covered : Verdict.Missing, [], "en", SkipReason.None)).ToList());
+            $@"X:\TV\{name}\{i}.mkv", 1, i, $"S01E{i:00}", "", gaps == 0 ? Verdict.Covered : Verdict.Missing, [], "en")).ToList());
 }

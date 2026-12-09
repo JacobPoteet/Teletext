@@ -11,17 +11,18 @@ Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to l
 
 Stack: WPF on .NET 8 (`net8.0-windows`) with ShrinkRay's custom theme, copied into
 `src/Teletext.Theme` at ShrinkRay commit `4b5cf40` and renamed. External tools: ffprobe reads
-the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3.
+the streams in each video. ffmpeg (ASS to SRT) and alass (timing check) join in v0.3. v0.2 talks to OpenSubtitles, SubDL, Plex, Sonarr and Radarr, each read-only except the provider downloads and Plex's refresh.
 
 The wiki's Spec note holds the design: the coverage verdicts, providers, scoring, anime rules
 and milestones. Read it before you add a feature.
 
 | Project | Holds |
 |---|---|
-| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing and settings. Providers, scoring, SRT handling and the ledger join in v0.2 |
+| `Teletext.Core` (`net8.0`) | Scanner, probe cache, verdicts, name parsing, settings (secrets sealed by `DpapiSecretBox`), catalogs (Plex, Sonarr, Radarr), providers, scoring, SRT handling, the ledger, the download budget and the queue |
 | `Teletext.Theme` | The control kit: tokens, fonts, panels, readouts, keys |
 | `Teletext.Gallery` | One window with every control |
-| `Teletext.App` | The deck: gap list, teletext page, readouts, service panel |
+| `Teletext.LiveCheck` (`tools/`) | Console check of the live providers and catalogs with the keys in a data folder |
+| `Teletext.App` | The deck: gap list, title page (P888), search page (P889), readouts, service panel |
 
 ## Commands
 
@@ -35,8 +36,8 @@ dotnet run --project src/Teletext.Gallery
 dotnet run --project src/Teletext.App -- --data scratch\data
 ```
 
-The app takes `--data <folder>` for its settings, probe cache and log (default
-`%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
+The app takes `--data <folder>` for its settings, probe cache, log, ledger, download budget and
+fetch queue (default `%LOCALAPPDATA%\Teletext`) and `--still` to turn off motion. Always pass `--data scratch\...`
 when you run it, so Jacob's settings stay untouched.
 
 The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `--still`.
@@ -47,9 +48,9 @@ The gallery takes `--phosphor Amber|Green|Ice`, `--chassis Beige|Graphite` and `
 | Rule | Why |
 |---|---|
 | Never modify, move or delete a video file | Teletext only adds subtitles. ShrinkRay owns the videos |
-| Never overwrite an existing subtitle file | It may be a copy Jacob fixed by hand |
+| Never overwrite an existing subtitle file. The one change Teletext makes to a subtitle it did not write is renaming a stray English SRT to the Plex name, recorded in the ledger | It may be a copy Jacob fixed by hand. Undo renames a stray back |
 | Write a subtitle as `<name>.teletext.tmp` in the video's folder, then rename it | Plex treats a half-written SRT as a real one |
-| Record every written file in the ledger with its hash. Undo deletes a file only while its hash still matches | Undo must never remove a file Teletext did not write, or one someone edited since |
+| Record every written or renamed file in the ledger with its hash. Undo deletes or renames back only while the hash still matches | Undo must never remove a file Teletext did not write, or one someone edited since |
 | Name sidecars the Plex way: `<video stem>.en.srt`, `.en.sdh.srt`, `.en.forced.srt` | Plex reads only these names |
 | Put every process, HTTP and file call in Core behind an interface | Tests run on fakes, with no network and no share |
 | Keep API keys, the Plex token, share paths, hostnames and IPs out of tracked files | The repo is public. Settings live in `%LOCALAPPDATA%\Teletext`, secrets encrypted with DPAPI |
@@ -69,11 +70,15 @@ one phosphor too: Jacob chose that over broadcast teletext's seven colours.
    On-screen captures of WPF windows can come out white, so render off-screen to a
    `RenderTargetBitmap` as ShrinkRay's `CLAUDE.md` describes.
 4. For scanner or verdict changes, scan a copied test library in `scratch\` that holds sidecars,
-   embedded SRT, ASS, PGS, signs-only tracks and a 4K HDR clip, and check every verdict.
+   embedded SRT, ASS, PGS, signs-only tracks and a 2160p HDR clip, and check every verdict.
    `sh tools/make-test-library.sh` (Git Bash, needs ffmpeg) builds one in `scratch\test-library`.
    It has every case but PGS, which ffmpeg cannot encode; use a real Blu-ray rip copy for that.
-5. For provider changes, run against the live API by hand with Jacob's key from local settings,
-   and count the downloads the run spent.
+   It also holds stray SRTs: one loose TV stray, one `Subs\English.srt` film stray, and a
+   Spanish sidecar that must not count as a stray. Rename one and Undo it to check the ledger.
+5. For provider changes, run against the live APIs with Jacob's keys. He enters them in Setup
+   with the GitView task "enter keys" (`--data scratch\live`). Then run `tools/Teletext.LiveCheck`
+   (GitView task "live check") with real library file names. It searches for free, opens no video
+   and writes nothing. `--download` fetches one subtitle to memory: say how many downloads it spent.
 
 ## Cutting a release
 

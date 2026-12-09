@@ -7,4 +7,9 @@
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- DPAPI seals provider keys and the Plex token in settings.json. Windows only, see DpapiSecretBox. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+
 </Project>

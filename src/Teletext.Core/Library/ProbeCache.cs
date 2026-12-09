@@ -13,7 +13,8 @@ public sealed record CachedProbe(
     int? Height,
     bool IsHdr,
     string AudioLanguage,
-    IReadOnlyList<SubtitleTrack> Embedded);
+    IReadOnlyList<SubtitleTrack> Embedded,
+    double? FrameRate = null);
 
 /// <summary>
 /// Probe results keyed by path, valid while the file's size and last write time match. Thread
