@@ -84,7 +84,11 @@ one phosphor too: Jacob chose that over broadcast teletext's seven colours.
 ## Cutting a release
 
 Run `/release`. The release PR bumps `<Version>` in `Directory.Build.props` and adds
-`release-notes/vX.Y.Z.md`. A release workflow arrives with v0.1.0, modelled on ShrinkRay's.
+`release-notes/vX.Y.Z.md`, written for users. After the squash merge, tag that commit `vX.Y.Z`.
+`release.yml` fails a tag that differs from `<Version>` or has no notes file, then tests, builds a
+self-contained win-x64 zip (`tools/build-release.ps1`), starts the unzipped exe, and publishes a
+pre-release with the zip. A PR that touches the workflow, build script, version or notes runs the
+package job without publishing.
 
 ## Documentation
 
