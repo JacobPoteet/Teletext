@@ -4,8 +4,8 @@ Teletext is a Windows desktop app that finds the videos in a Plex library with n
 subtitles and fetches a matching SRT for each. It runs on demand, beside ShrinkRay, and shares
 its cassette-futurism theme.
 
-Follows the workflow standard in the user CLAUDE.md: squash merges, `/ship` to land a PR,
-`/release` to cut one, bugs fixed when found. Deviations are listed at the end.
+Follows the workflow standard in the user CLAUDE.md: squash merges, `/release` to cut a release,
+ bugs fixed when found. Deviations are listed at the end.
 
 ## What this is
 
